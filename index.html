@@ -1,0 +1,2533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>KBBL — Kamus Besar Bahasa Lunara</title>
+<style>
+
+/* ============================================================
+   TOKENS — light mode (default): clean white background, dark text
+   ============================================================ */
+:root{
+  color-scheme: light dark;
+
+  --ink:#1E2A38;
+  --ink-soft:#5B6572;
+  --ink-faint:#8A9099;
+  --paper:#FFFFFF;
+  --paper-deep:#F1F2F3;
+  --surface:#FFFFFF;
+  --surface-alt:#F4F5F6;
+  --line:#E1E3E6;
+  --line-soft:#EEF0F1;
+
+  --accent:#2B6E6B;
+  --accent-ink:#16403E;
+  --accent-bg:#E1EDEB;
+  --accent-bg-soft:#EDF4F3;
+
+  --brass:#AD7A2A;
+  --brass-ink:#785419;
+  --brass-bg:#F3E9D4;
+
+  --stone:#83867B;
+  --stone-ink:#5C5E54;
+  --stone-bg:#E8E7E0;
+
+  --brick:#A23B3B;
+  --brick-ink:#7A2B2B;
+  --brick-bg:#F3E0DE;
+
+  --radius-sm:6px;
+  --radius-md:10px;
+  --radius-lg:18px;
+  --radius-pill:999px;
+
+  --shadow-sm:0 1px 2px rgba(30,42,56,0.06), 0 1px 1px rgba(30,42,56,0.04);
+  --shadow-md:0 6px 20px rgba(30,42,56,0.10), 0 2px 6px rgba(30,42,56,0.06);
+  --shadow-lg:0 16px 40px rgba(30,42,56,0.16);
+
+  --font-display:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-body:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:ui-monospace, 'SF Mono', 'Cascadia Code', 'Segoe UI Mono', Consolas, 'Roboto Mono', monospace;
+
+  --topbar-h:60px;
+  --bottomnav-h:64px;
+  --sidebar-w:264px;
+}
+
+/* ============================================================
+   TOKENS — dark mode: black/near-black background, light text.
+   Pure CSS media query, so the browser re-applies this live the
+   moment the device theme is switched while KBBL stays open —
+   no JS or reload needed.
+   ============================================================ */
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#EBECEE;
+    --ink-soft:#A3A8AF;
+    --ink-faint:#767B82;
+    --paper:#121314;
+    --paper-deep:#0A0B0C;
+    --surface:#1C1D1F;
+    --surface-alt:#26272A;
+    --line:#35373A;
+    --line-soft:#2A2B2D;
+
+    --accent:#3D9B95;
+    --accent-ink:#8FD8D2;
+    --accent-bg:#163634;
+    --accent-bg-soft:#1B403D;
+
+    --brass:#C99A45;
+    --brass-ink:#E4BD7A;
+    --brass-bg:#3A2C15;
+
+    --stone:#9199A0;
+    --stone-ink:#B7BBC0;
+    --stone-bg:#2B2C2E;
+
+    --brick:#C25A5A;
+    --brick-ink:#E8A0A0;
+    --brick-bg:#3D2020;
+
+    --shadow-sm:0 1px 2px rgba(0,0,0,0.5), 0 1px 1px rgba(0,0,0,0.35);
+    --shadow-md:0 6px 20px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.35);
+    --shadow-lg:0 16px 40px rgba(0,0,0,0.6);
+  }
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:contain;
+}
+h1,h2,h3,h4{margin:0;font-family:var(--font-display);font-weight:600;color:var(--ink);}
+p{margin:0;}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+input,textarea,select{font-family:inherit;font-size:15px;color:var(--ink);}
+::selection{background:var(--brass-bg);color:var(--brass-ink);}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+
+.hidden{display:none !important;}
+.mono{font-family:var(--font-mono);}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+#app{
+  display:flex;
+  min-height:100vh;
+  min-height:100dvh;
+}
+.sidebar{
+  width:var(--sidebar-w);
+  flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--line);
+  display:none;
+  flex-direction:column;
+  padding:22px 14px;
+  position:fixed;
+  top:0;left:0;bottom:0;
+  overflow-y:auto;
+  z-index:40;
+}
+.app-main{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+}
+@media (min-width:900px){
+  .sidebar{display:flex;}
+  .app-main{margin-left:var(--sidebar-w);}
+  .bottomnav{display:none !important;}
+  .topbar .hamburger{display:none;}
+  .content{padding:32px 40px 60px !important;}
+}
+
+.brandmark{
+  display:flex;align-items:center;gap:10px;
+  padding:4px 10px 22px;
+  border-bottom:1px solid var(--line-soft);
+  margin-bottom:14px;
+}
+.brandmark .glyph-slot{width:34px;height:34px;flex-shrink:0;}
+.brandmark .brandtext{display:flex;flex-direction:column;line-height:1.15;}
+.brandmark .brandtext b{font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:0.2px;}
+.brandmark .brandtext span{font-size:11px;color:var(--ink-faint);letter-spacing:0.4px;text-transform:uppercase;}
+
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;}
+.navlink{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 12px;border-radius:var(--radius-md);
+  color:var(--ink-soft);text-decoration:none;font-size:14px;font-weight:500;
+  border:1px solid transparent;
+  background:transparent;width:100%;text-align:left;
+}
+.navlink svg{flex-shrink:0;opacity:0.8;}
+.navlink:hover{background:var(--surface-alt);color:var(--ink);}
+.navlink.active{background:var(--accent-bg);color:var(--accent-ink);border-color:var(--accent-bg);font-weight:600;}
+.navlink.active svg{opacity:1;}
+.navsection-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.7px;color:var(--ink-faint);padding:16px 12px 6px;font-weight:600;}
+
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+.topbar{
+  height:var(--topbar-h);
+  flex-shrink:0;
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;
+  padding:0 14px;
+  position:sticky;top:0;z-index:30;
+}
+.hamburger{
+  width:38px;height:38px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);
+  color:var(--ink);
+}
+.hamburger:hover{background:var(--surface-alt);}
+.topbar .pagetitle{font-family:var(--font-display);font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.searchwrap{position:relative;flex:1;min-width:0;max-width:520px;margin-left:auto;}
+.searchbox{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface-alt);border:1px solid var(--line);border-radius:var(--radius-pill);
+  padding:8px 14px;
+}
+.searchbox svg{flex-shrink:0;color:var(--ink-faint);}
+.searchbox input{
+  border:none;background:transparent;outline:none;width:100%;font-size:14px;color:var(--ink);
+}
+.searchbox input::placeholder{color:var(--ink-faint);}
+.search-results{
+  position:absolute;top:calc(100% + 8px);right:0;left:0;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);
+  box-shadow:var(--shadow-lg);max-height:70vh;overflow-y:auto;z-index:50;
+}
+.search-results .sr-group-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-faint);font-weight:700;padding:10px 14px 4px;}
+.search-results .sr-item{display:block;width:100%;text-align:left;padding:9px 14px;border:none;background:transparent;border-bottom:1px solid var(--line-soft);}
+.search-results .sr-item:hover{background:var(--accent-bg-soft);}
+.search-results .sr-item b{font-family:var(--font-display);font-size:14.5px;}
+.search-results .sr-item .sr-snip{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.search-empty{padding:18px 14px;color:var(--ink-faint);font-size:13.5px;text-align:center;}
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+.content{
+  padding:20px 16px 90px;
+  max-width:1080px;
+  width:100%;
+}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+.page-header h1{font-size:26px;}
+.page-header .page-sub{color:var(--ink-soft);font-size:13.5px;margin-top:4px;}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 16px;border-radius:var(--radius-md);
+  font-size:13.5px;font-weight:600;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);white-space:nowrap;
+  transition:background .12s ease, border-color .12s ease;
+}
+.btn:hover{background:var(--surface-alt);}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);}
+.btn-brass{background:var(--brass);border-color:var(--brass);color:#fff;}
+.btn-brass:hover{background:var(--brass-ink);border-color:var(--brass-ink);}
+.btn-danger{color:var(--brick-ink);border-color:var(--brick-bg);background:var(--brick-bg);}
+.btn-danger:hover{background:var(--brick);color:#fff;}
+.btn-ghost{border-color:transparent;background:transparent;}
+.btn-ghost:hover{background:var(--surface-alt);}
+.btn-sm{padding:6px 11px;font-size:12.5px;border-radius:var(--radius-sm);}
+.btn-block{width:100%;}
+.btn[disabled]{opacity:0.45;cursor:not-allowed;}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;}
+.icon-btn{
+  width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);
+}
+.icon-btn:hover{background:var(--surface-alt);color:var(--ink);}
+
+/* ============================================================
+   CARDS / STAT CARDS
+   ============================================================ */
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);
+  padding:18px;box-shadow:var(--shadow-sm);
+}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px;}
+@media(min-width:640px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+.stat-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);
+  padding:16px 16px 14px;position:relative;overflow:hidden;box-shadow:var(--shadow-sm);
+}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--bar,var(--accent));}
+.stat-card .stat-num{font-family:var(--font-display);font-size:30px;font-weight:700;line-height:1;margin-top:6px;}
+.stat-card .stat-label{font-size:12px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.4px;font-weight:600;margin-top:6px;}
+
+.section-block{margin-bottom:28px;}
+.section-title{font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.section-title .st-count{font-family:var(--font-body);font-size:12px;color:var(--ink-faint);font-weight:500;}
+
+.activity-list{display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);}
+.activity-item{display:flex;gap:11px;padding:12px 16px;border-bottom:1px solid var(--line-soft);align-items:flex-start;}
+.activity-item:last-child{border-bottom:none;}
+.activity-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:6px;flex-shrink:0;}
+.activity-item .act-desc{font-size:13.5px;}
+.activity-item .act-desc b{font-weight:600;}
+.activity-item .act-time{font-size:11.5px;color:var(--ink-faint);margin-top:2px;font-family:var(--font-mono);}
+
+/* ============================================================
+   STATUS BADGES (stamp motif)
+   ============================================================ */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:var(--radius-pill);
+  font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;
+  border:1.3px solid currentColor;line-height:1.6;
+}
+.badge-OFFICIAL{color:var(--accent-ink);background:var(--accent-bg);}
+.badge-DRAFT{color:var(--brass-ink);background:var(--brass-bg);}
+.badge-ARCHIVED{color:var(--stone-ink);background:var(--stone-bg);}
+.badge-REJECTED{color:var(--brick-ink);background:var(--brick-bg);}
+.badge-neutral{color:var(--ink-soft);background:var(--surface-alt);border-color:var(--line);}
+.ver-tag{font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);}
+
+/* ============================================================
+   FORMS
+   ============================================================ */
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;letter-spacing:0.1px;}
+.field .hint{font-size:11.5px;color:var(--ink-faint);margin-top:5px;}
+.input,.textarea,.select{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--ink);outline:none;
+}
+.input:focus,.textarea:focus,.select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg-soft);}
+.textarea{resize:vertical;min-height:64px;line-height:1.5;}
+.input-lunara{font-family:var(--font-display);font-size:17px;}
+.input-mono{font-family:var(--font-mono);}
+.field-row{display:grid;grid-template-columns:1fr;gap:12px;}
+@media(min-width:640px){.field-row-2{grid-template-columns:1fr 1fr;}}
+.checkrow{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:7px 0;}
+.chipset{display:flex;flex-wrap:wrap;gap:7px;}
+.chip-check{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--radius-pill);
+  border:1px solid var(--line);background:var(--surface);font-size:12.5px;font-weight:500;color:var(--ink-soft);
+}
+.chip-check.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent-ink);font-weight:600;}
+
+/* ============================================================
+   DICTIONARY ENTRY PAGE
+   ============================================================ */
+.entry-head{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:22px 20px;margin-bottom:22px;box-shadow:var(--shadow-sm);}
+.entry-head .eh-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.entry-word{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.1;}
+.entry-pron{font-family:var(--font-mono);font-size:14.5px;color:var(--accent-ink);margin-top:6px;}
+.entry-meta-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
+.entry-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.cat-tag{font-size:11px;padding:3px 9px;border-radius:var(--radius-pill);background:var(--surface-alt);border:1px solid var(--line);color:var(--ink-soft);}
+
+.meaning-block{display:flex;gap:12px;padding:16px 0;border-top:1px solid var(--line-soft);}
+.meaning-block:first-child{border-top:none;padding-top:6px;}
+.meaning-num{font-family:var(--font-display);font-weight:700;font-size:17px;color:var(--accent-ink);width:22px;flex-shrink:0;padding-top:1px;}
+.meaning-body{flex:1;min-width:0;}
+.meaning-tags{display:flex;gap:7px;align-items:center;margin-bottom:5px;flex-wrap:wrap;}
+.pos-tag{font-style:italic;font-family:var(--font-display);font-size:13px;color:var(--ink-soft);}
+.label-tag{font-size:10.5px;padding:1.5px 7px;border-radius:4px;background:var(--brass-bg);color:var(--brass-ink);font-weight:600;text-transform:lowercase;}
+.meaning-def{font-size:15px;line-height:1.55;}
+.meaning-example{margin-top:7px;padding-left:12px;border-left:2px solid var(--line);}
+.meaning-example .ex-lu{font-style:italic;font-size:14px;color:var(--ink);}
+.meaning-example .ex-id{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+
+.sub-section{margin-top:8px;}
+.sub-section-label{font-size:11px;text-transform:uppercase;letter-spacing:0.6px;font-weight:700;color:var(--accent-ink);margin-bottom:8px;}
+.sub-item{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line-soft);}
+.sub-item:first-child{border-top:none;}
+.sub-item .si-word{font-family:var(--font-display);font-weight:600;font-size:14.5px;}
+.sub-item .si-word .si-pron{font-family:var(--font-mono);font-weight:400;font-size:11.5px;color:var(--ink-faint);margin-left:6px;}
+.sub-item .si-meaning{font-size:13px;color:var(--ink-soft);margin-top:2px;}
+
+/* ============================================================
+   REPEATABLE LIST EDITOR (meanings, derived words, examples, etc.)
+   ============================================================ */
+.rlist{display:flex;flex-direction:column;gap:12px;}
+.rlist-item{
+  border:1px solid var(--line);border-radius:var(--radius-md);padding:14px;background:var(--surface-alt);
+  position:relative;
+}
+.rlist-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.rlist-item-title{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.4px;}
+.rlist-item-tools{display:flex;gap:4px;}
+.rlist-empty{padding:18px;text-align:center;color:var(--ink-faint);font-size:13px;border:1.5px dashed var(--line);border-radius:var(--radius-md);}
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.empty-state{
+  text-align:center;padding:44px 20px;border:1.5px dashed var(--line);border-radius:var(--radius-lg);
+  background:var(--surface-alt);
+}
+.empty-state .glyph-slot{margin:0 auto 14px;}
+.empty-state h3{font-size:17px;margin-bottom:6px;}
+.empty-state p{color:var(--ink-soft);font-size:13.5px;max-width:340px;margin:0 auto 16px;}
+
+/* Saren glyph-slot signature: reserved space for a script not yet designed */
+.glyph-slot{
+  width:30px;height:30px;border:1.6px dashed var(--brass);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--brass);
+  background:var(--brass-bg);
+}
+.glyph-slot.lg{width:52px;height:52px;border-radius:12px;}
+.glyph-slot svg{width:55%;height:55%;}
+
+/* ============================================================
+   LISTS / TABLES (Kamus list, categories, alphabet, changelog)
+   ============================================================ */
+.list-toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.list-toolbar .select{width:auto;min-width:120px;flex:0 0 auto;}
+.list-toolbar .toolbar-search{flex:1;min-width:160px;}
+.simple-list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);}
+.row-item{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line-soft);}
+.row-item:last-child{border-bottom:none;}
+.row-item:hover{background:var(--surface-alt);}
+.row-main{flex:1;min-width:0;cursor:pointer;}
+.row-title{font-family:var(--font-display);font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.row-sub{font-size:12.5px;color:var(--ink-soft);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.row-actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.link-btn{background:none;border:none;color:var(--accent-ink);font-size:12.5px;font-weight:600;padding:4px 2px;}
+.link-btn.danger{color:var(--brick-ink);}
+.link-btn:hover{text-decoration:underline;}
+
+/* ============================================================
+   BOTTOM NAV (mobile)
+   ============================================================ */
+.bottomnav{
+  height:var(--bottomnav-h);flex-shrink:0;position:fixed;bottom:0;left:0;right:0;
+  background:var(--surface);border-top:1px solid var(--line);
+  display:flex;align-items:stretch;z-index:35;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;color:var(--ink-faint);font-size:10.5px;font-weight:600;}
+.bn-item svg{opacity:0.75;}
+.bn-item.active{color:var(--accent-ink);}
+.bn-item.active svg{opacity:1;}
+
+/* ============================================================
+   DRAWER + MORE SHEET + BACKDROP
+   ============================================================ */
+.drawer-backdrop{position:fixed;inset:0;background:rgba(30,42,56,0.42);z-index:38;}
+@media(min-width:900px){.drawer-backdrop{display:none !important;}}
+.mobile-drawer{
+  position:fixed;top:0;left:0;bottom:0;width:82%;max-width:300px;background:var(--surface);
+  z-index:39;padding:20px 14px;overflow-y:auto;box-shadow:var(--shadow-lg);
+}
+.more-sheet{
+  position:fixed;left:0;right:0;bottom:0;background:var(--surface);z-index:39;
+  border-radius:18px 18px 0 0;padding:10px 8px 18px;box-shadow:var(--shadow-lg);
+  padding-bottom:calc(18px + env(safe-area-inset-bottom));
+}
+.sheet-handle{width:36px;height:4px;background:var(--line);border-radius:2px;margin:6px auto 12px;}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast-root{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;pointer-events:none;padding:0 14px;}
+.busy-bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:90;background:linear-gradient(90deg, transparent, var(--accent), transparent);background-size:200% 100%;animation:busySlide 1.1s linear infinite;}
+@keyframes busySlide{from{background-position:200% 0;}to{background-position:-200% 0;}}
+.toast{
+  background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:var(--radius-pill);
+  font-size:13px;font-weight:500;box-shadow:var(--shadow-md);pointer-events:auto;
+  animation:toastin .18s ease;max-width:92%;text-align:center;
+}
+@keyframes toastin{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ============================================================
+   MISC
+   ============================================================ */
+.divider{height:1px;background:var(--line);margin:20px 0;border:none;}
+.helpbox{background:var(--accent-bg-soft);border:1px solid var(--accent-bg);border-radius:var(--radius-md);padding:12px 14px;font-size:12.5px;color:var(--accent-ink);margin-bottom:18px;}
+.two-col{display:grid;grid-template-columns:1fr;gap:24px;}
+@media(min-width:900px){.two-col{grid-template-columns:1.3fr 0.9fr;}}
+.tag-manager-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:6px;background:var(--surface);}
+.tag-manager-item input{border:none;background:transparent;flex:1;padding:2px;}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:14px;background:none;border:none;}
+.back-link:hover{color:var(--ink);}
+.diff-line{font-size:12.5px;padding:6px 0;border-top:1px solid var(--line-soft);}
+.diff-line:first-child{border-top:none;}
+.diff-old{color:var(--brick-ink);text-decoration:line-through;opacity:0.8;}
+.diff-new{color:var(--accent-ink);font-weight:600;}
+</style>
+</head>
+<body>
+<div id="busy-bar" class="busy-bar hidden"></div>
+<div id="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="app-main">
+    <header class="topbar" id="topbar"></header>
+    <main class="content" id="content"></main>
+    <nav class="bottomnav" id="bottomnav"></nav>
+  </div>
+</div>
+<div id="drawer-backdrop" class="drawer-backdrop hidden" data-action="close-overlays"></div>
+<div id="mobile-drawer-root"></div>
+<div id="more-sheet-root"></div>
+<div class="toast-root" id="toast-root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+'use strict';
+
+/* ============================================================
+   1. CONSTANTS
+   ============================================================ */
+var STATUSES = ['DRAFT','OFFICIAL','ARCHIVED','REJECTED'];
+var STATUS_LABEL_ID = {DRAFT:'Draf', OFFICIAL:'Resmi', ARCHIVED:'Diarsipkan', REJECTED:'Ditolak'};
+
+var ENTITY_LABEL = {
+  entry:'Kata', grammar:'Aturan Tata Bahasa', wordFormation:'Aturan Pembentukan Kata',
+  category:'Kategori', alphabet:'Aksara Saren', settings:'Pengaturan Bahasa'
+};
+
+/* ============================================================
+   2. GLOBAL STATE
+   ============================================================ */
+var DB = {
+  entries: [],
+  grammar: [],
+  wordFormation: [],
+  categories: [],
+  alphabet: [],
+  changelog: [],
+  settings: null
+};
+
+var view = { page:'dashboard', id:null };
+var draft = { entry:null, rule:null, ruleCollection:null, category:null, char:null };
+var formDirty = false;
+var isLoaded = false;
+
+/* ============================================================
+   3. HELPERS
+   ============================================================ */
+function genId(){
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,9);
+}
+function nowISO(){ return new Date().toISOString(); }
+function esc(str){
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
+function nl2br(str){ return esc(str).replaceAll('\n','<br>'); }
+function truncate(str, n){
+  if (!str) return '';
+  str = String(str);
+  return str.length > n ? str.slice(0,n-1) + '…' : str;
+}
+function timeAgo(iso){
+  var d = new Date(iso);
+  var diff = Math.floor((Date.now() - d.getTime())/1000);
+  if (diff < 5) return 'baru saja';
+  if (diff < 60) return diff + ' detik lalu';
+  var m = Math.floor(diff/60);
+  if (m < 60) return m + ' menit lalu';
+  var h = Math.floor(m/60);
+  if (h < 24) return h + ' jam lalu';
+  var day = Math.floor(h/24);
+  if (day < 7) return day + ' hari lalu';
+  var wk = Math.floor(day/7);
+  if (wk < 5) return wk + ' minggu lalu';
+  return d.toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
+}
+function fmtDateTime(iso){
+  var d = new Date(iso);
+  return d.toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'}) + ' · ' +
+         d.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+}
+function byId(arr, id){ return (arr||[]).find(function(x){ return x.id === id; }); }
+function statusBadge(status, extraClass){
+  var s = status || 'DRAFT';
+  return '<span class="badge badge-'+s+' '+(extraClass||'')+'">'+ (STATUS_LABEL_ID[s]||s) +'</span>';
+}
+function sortByOrder(arr){
+  return (arr||[]).slice().sort(function(a,b){ return (a.order||0) - (b.order||0); });
+}
+function reindexOrder(arr){
+  arr.forEach(function(it,i){ it.order = i; });
+}
+
+/* toast */
+function toast(msg){
+  var root = document.getElementById('toast-root');
+  var el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(function(){ el.remove(); }, 2400);
+}
+
+/* ============================================================
+   4. API / AUTH LAYER
+   KBBL's own /api/* endpoints are the only thing the browser talks
+   to for data — never Supabase directly. supabaseClient below is
+   used ONLY for login/logout (Supabase Auth), never for reading or
+   writing dictionary data.
+   ============================================================ */
+var supabaseClient = null;
+var currentUser = null;   // Supabase Auth user object, or null when logged out
+var loadError = null;
+var busyCount = 0;
+
+function isAdmin(){ return !!currentUser; }
+
+function setBusy(on){
+  busyCount = Math.max(0, busyCount + (on ? 1 : -1));
+  var bar = document.getElementById('busy-bar');
+  if (bar) bar.classList.toggle('hidden', busyCount === 0);
+}
+
+async function getAccessToken(){
+  if (!supabaseClient) return null;
+  try {
+    var res = await supabaseClient.auth.getSession();
+    return (res.data && res.data.session) ? res.data.session.access_token : null;
+  } catch (e) { return null; }
+}
+
+// Every read and write goes through here. Throws with a human-readable
+// message on any failure (network error, non-2xx response, or a
+// {ok:false} body) so callers can show it via toast instead of failing
+// silently.
+async function apiFetch(path, options){
+  options = options || {};
+  var headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+  var token = await getAccessToken();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  setBusy(true);
+  try {
+    var res;
+    try {
+      res = await fetch(path, Object.assign({}, options, { headers: headers }));
+    } catch (networkErr) {
+      throw new Error('Tidak bisa menghubungi server. Periksa koneksi internet lalu coba lagi.');
+    }
+    var body = null;
+    try { body = await res.json(); } catch (e) { body = null; }
+    if (!res.ok || !body || body.ok === false) {
+      throw new Error((body && body.error) ? body.error : ('Permintaan gagal (HTTP ' + res.status + ').'));
+    }
+    return body.data;
+  } finally {
+    setBusy(false);
+  }
+}
+function apiGet(path){ return apiFetch(path, { method: 'GET' }); }
+function apiPost(path, payload){ return apiFetch(path, { method: 'POST', body: JSON.stringify(payload || {}) }); }
+
+
+async function loadDatabase(){
+  loadError = null;
+  try {
+    var results = await Promise.all([
+      apiGet('/api/entries'),
+      apiGet('/api/grammar'),
+      apiGet('/api/wordformation'),
+      apiGet('/api/categories'),
+      apiGet('/api/alphabet'),
+      apiGet('/api/settings')
+    ]);
+    DB.entries = results[0];
+    DB.grammar = results[1];
+    DB.wordFormation = results[2];
+    DB.categories = results[3];
+    DB.alphabet = results[4];
+    DB.settings = results[5];
+    DB.changelog = isAdmin() ? await apiGet('/api/changelog') : [];
+    isLoaded = true;
+  } catch (e) {
+    isLoaded = false;
+    loadError = e.message || 'Gagal memuat data dari server.';
+  }
+}
+
+/* ============================================================
+   6. ICONS  (line/rect/circle primitives only)
+   ============================================================ */
+var ICONS = {
+  menu:'<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>',
+  close:'<line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/>',
+  search:'<circle cx="10" cy="10" r="6.5"/><line x1="15.2" y1="15.2" x2="20" y2="20"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  chevronLeft:'<polyline points="15,5 8,12 15,19"/>',
+  chevronUp:'<polyline points="5,15 12,8 19,15"/>',
+  chevronDown:'<polyline points="5,9 12,16 19,9"/>',
+  home:'<polyline points="4,11 12,4 20,11"/><rect x="6" y="11" width="12" height="9"/>',
+  book:'<rect x="4" y="4" width="7" height="16" rx="1"/><rect x="13" y="4" width="7" height="16" rx="1"/>',
+  more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  download:'<line x1="12" y1="4" x2="12" y2="14"/><polyline points="7,10 12,15 17,10"/><line x1="5" y1="19" x2="19" y2="19"/>',
+  upload:'<line x1="12" y1="4" x2="12" y2="14"/><polyline points="7,9 12,4 17,9"/><line x1="5" y1="19" x2="19" y2="19"/>',
+  check:'<polyline points="5,13 10,18 19,6"/>',
+  clock:'<circle cx="12" cy="12" r="8"/><line x1="12" y1="12" x2="12" y2="7"/><line x1="12" y1="12" x2="16" y2="14"/>',
+  sliders:'<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="16" cy="17" r="2"/>',
+  tag:'<path d="M11 4 L20 4 L20 13 L12 21 L4 13 L4 5 Z"/><circle cx="8" cy="8" r="1.3"/>',
+  glyph:'<rect x="6" y="6" width="12" height="12" rx="2" stroke-dasharray="3,2.4"/>',
+  grammar:'<line x1="5" y1="6" x2="19" y2="6"/><line x1="5" y1="12" x2="15" y2="12"/><line x1="5" y1="18" x2="17" y2="18"/>',
+  formation:'<line x1="4" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="20" y2="12"/><line x1="12" y1="6" x2="12" y2="18"/>'
+};
+function icon(name, size, cls){
+  size = size || 18;
+  var body = ICONS[name] || '';
+  return '<svg class="'+(cls||'')+'" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
+}
+function glyphSlot(size){
+  var cls = size==='lg' ? 'glyph-slot lg' : 'glyph-slot';
+  return '<span class="'+cls+'">'+icon('glyph', size==='lg'?26:15)+'</span>';
+}
+
+/* ============================================================
+   7. CHANGELOG + DIFF HELPERS
+   ============================================================ */
+/* ============================================================
+   8. CRUD ENGINE — thin async wrappers around /api/*. Versioning
+   and changelog descriptions are now computed server-side (see
+   lib/rule-handler.js and api/entries.js); the frontend just sends
+   the data and updates its local cache (DB.*) with what comes back.
+   ============================================================ */
+var COLLECTION_ENDPOINT = {
+  entries: '/api/entries',
+  grammar: '/api/grammar',
+  wordFormation: '/api/wordformation',
+  categories: '/api/categories',
+  alphabet: '/api/alphabet'
+};
+function replaceInLocal(coll, id, updated){
+  var idx = DB[coll].findIndex(function(x){ return x.id === id; });
+  if (idx > -1) DB[coll][idx] = updated; else DB[coll].unshift(updated);
+}
+async function crudCreate(coll, data){
+  var created = await apiPost(COLLECTION_ENDPOINT[coll], { action: 'create', data: data });
+  DB[coll].unshift(created);
+  return created;
+}
+async function crudUpdate(coll, id, patch){
+  var updated = await apiPost(COLLECTION_ENDPOINT[coll], { action: 'update', id: id, data: patch });
+  replaceInLocal(coll, id, updated);
+  return updated;
+}
+async function crudDelete(coll, id){
+  await apiPost(COLLECTION_ENDPOINT[coll], { action: 'delete', id: id });
+  var idx = DB[coll].findIndex(function(x){ return x.id === id; });
+  if (idx > -1) DB[coll].splice(idx, 1);
+  return true;
+}
+async function crudArchive(coll, id){
+  var updated = await apiPost(COLLECTION_ENDPOINT[coll], { action: 'archive', id: id });
+  replaceInLocal(coll, id, updated);
+  return updated;
+}
+async function crudRestore(coll, id){
+  var updated = await apiPost(COLLECTION_ENDPOINT[coll], { action: 'restore', id: id });
+  replaceInLocal(coll, id, updated);
+  return updated;
+}
+async function crudDuplicate(coll, id){
+  var created = await apiPost(COLLECTION_ENDPOINT[coll], { action: 'duplicate', id: id });
+  DB[coll].unshift(created);
+  return created;
+}
+async function crudSetStatus(coll, id, status){
+  var updated = await apiPost(COLLECTION_ENDPOINT[coll], { action: 'setStatus', id: id, status: status });
+  replaceInLocal(coll, id, updated);
+  return updated;
+}
+async function refreshChangelogFromServer(){
+  if (!isAdmin()) { DB.changelog = []; return; }
+  try { DB.changelog = await apiGet('/api/changelog'); } catch (e) { /* leave previous cache on transient failure */ }
+}
+
+/* ============================================================
+   9. BLANK-ITEM FACTORIES + FIELD CONFIGS (repeatable sub-lists)
+   ============================================================ */
+function blankMeaning(){ return {id:genId(), order:0, partOfSpeech:'', label:'', definition:'', example:'', exampleTranslation:''}; }
+function blankDerived(){ return {id:genId(), order:0, word:'', pronunciation:'', meaning:''}; }
+function blankCompound(){ return {id:genId(), order:0, word:'', pronunciation:'', meaning:''}; }
+function blankIdiom(){ return {id:genId(), order:0, phrase:'', meaning:'', example:'', exampleTranslation:''}; }
+function blankProverb(){ return {id:genId(), order:0, phrase:'', literal:'', meaning:''}; }
+function blankRuleExample(){ return {id:genId(), lunara:'', indonesian:''}; }
+
+function MEANING_FIELDS(){
+  return [
+    {key:'partOfSpeech', label:'Kelas Kata', type:'select', allowEmpty:true,
+      options:(DB.settings.partsOfSpeech||[]).map(function(p){return {value:p.abbr, label:p.abbr+' — '+p.label};})},
+    {key:'label', label:'Label Penggunaan (opsional)', type:'select', allowEmpty:true,
+      options:(DB.settings.usageLabels||[]).map(function(l){return {value:l.label, label:l.label};})},
+    {key:'definition', label:'Definisi', type:'textarea', placeholder:'Jelaskan makna ini...'},
+    {key:'example', label:'Contoh Kalimat (Lunara)', type:'textarea'},
+    {key:'exampleTranslation', label:'Terjemahan Contoh (Indonesia)', type:'textarea'}
+  ];
+}
+var SUBWORD_FIELDS = [
+  {key:'word', label:'Kata', type:'text'},
+  {key:'pronunciation', label:'Pelafalan', type:'text', mono:true},
+  {key:'meaning', label:'Makna', type:'textarea'}
+];
+var IDIOM_FIELDS = [
+  {key:'phrase', label:'Ungkapan (Lunara)', type:'text'},
+  {key:'meaning', label:'Makna', type:'textarea'},
+  {key:'example', label:'Contoh Pemakaian (Lunara)', type:'textarea'},
+  {key:'exampleTranslation', label:'Terjemahan', type:'textarea'}
+];
+var PROVERB_FIELDS = [
+  {key:'phrase', label:'Peribahasa (Lunara)', type:'text'},
+  {key:'literal', label:'Terjemahan Harfiah', type:'text'},
+  {key:'meaning', label:'Makna / Pesan', type:'textarea'}
+];
+var RULE_EXAMPLE_FIELDS = [
+  {key:'lunara', label:'Contoh (Lunara)', type:'text'},
+  {key:'indonesian', label:'Terjemahan (Indonesia)', type:'text'}
+];
+
+/* ============================================================
+   10. REPEATABLE LIST ENGINE
+   (used for meanings, derived words, compounds, idioms,
+    proverbs, and grammar/word-formation examples — same
+    add / edit / remove / reorder mechanism everywhere)
+   ============================================================ */
+function renderFieldControl(f, value){
+  value = (value===undefined || value===null) ? '' : value;
+  var html = '<div class="field"><label>'+esc(f.label)+'</label>';
+  if (f.type === 'textarea'){
+    html += '<textarea class="textarea" data-field="'+f.key+'" placeholder="'+esc(f.placeholder||'')+'">'+esc(value)+'</textarea>';
+  } else if (f.type === 'select'){
+    html += '<select class="select" data-field="'+f.key+'">';
+    if (f.allowEmpty) html += '<option value=""'+(value===''?' selected':'')+'>—</option>';
+    (f.options||[]).forEach(function(opt){
+      html += '<option value="'+esc(opt.value)+'"'+(opt.value===value?' selected':'')+'>'+esc(opt.label)+'</option>';
+    });
+    html += '</select>';
+  } else {
+    html += '<input class="input'+(f.mono?' input-mono':'')+'" type="text" data-field="'+f.key+'" value="'+esc(value)+'" placeholder="'+esc(f.placeholder||'')+'">';
+  }
+  html += '</div>';
+  return html;
+}
+function renderRlist(cfg){
+  var items = sortByOrder(cfg.items);
+  var html = '<div class="rlist" id="'+rlistContainerId(cfg.listKey)+'">';
+  if (!items.length){
+    html += '<div class="rlist-empty">Belum ada '+cfg.itemNamePlural+'.</div>';
+  } else {
+    items.forEach(function(item, idx){
+      html += '<div class="rlist-item" data-item-id="'+item.id+'">';
+      html += '<div class="rlist-item-head"><span class="rlist-item-title">'+cfg.itemNameSingular+' '+(idx+1)+'</span><div class="rlist-item-tools">';
+      html += '<button type="button" class="icon-btn" data-action="rlist-move" data-dir="up" data-list="'+cfg.listKey+'" data-id="'+item.id+'" title="Naikkan" '+(idx===0?'disabled':'')+'>'+icon('chevronUp',15)+'</button>';
+      html += '<button type="button" class="icon-btn" data-action="rlist-move" data-dir="down" data-list="'+cfg.listKey+'" data-id="'+item.id+'" title="Turunkan" '+(idx===items.length-1?'disabled':'')+'>'+icon('chevronDown',15)+'</button>';
+      html += '<button type="button" class="icon-btn" data-action="rlist-remove" data-list="'+cfg.listKey+'" data-id="'+item.id+'" title="Hapus">'+icon('close',15)+'</button>';
+      html += '</div></div>';
+      cfg.fields.forEach(function(f){ html += renderFieldControl(f, item[f.key]); });
+      html += '</div>';
+    });
+  }
+  html += '</div>';
+  html += '<button type="button" class="btn btn-sm" data-action="rlist-add" data-list="'+cfg.listKey+'">'+icon('plus',14)+' '+cfg.addLabel+'</button>';
+  return html;
+}
+function rlistContainerId(listKey){ return 'rlist-'+listKey; }
+function syncRlistFromDOM(listKey, items, fields){
+  var container = document.getElementById(rlistContainerId(listKey));
+  if (!container) return;
+  var nodes = container.querySelectorAll('.rlist-item');
+  nodes.forEach(function(node){
+    var id = node.getAttribute('data-item-id');
+    var item = items.find(function(it){ return it.id === id; });
+    if (!item) return;
+    fields.forEach(function(f){
+      var el = node.querySelector('[data-field="'+f.key+'"]');
+      if (el) item[f.key] = el.value;
+    });
+  });
+}
+function getRlistContext(listKey){
+  if (listKey === 'meanings') return {items: draft.entry.meanings, fields: MEANING_FIELDS(), blank: blankMeaning};
+  if (listKey === 'derivedWords') return {items: draft.entry.derivedWords, fields: SUBWORD_FIELDS, blank: blankDerived};
+  if (listKey === 'compoundWords') return {items: draft.entry.compoundWords, fields: SUBWORD_FIELDS, blank: blankCompound};
+  if (listKey === 'idioms') return {items: draft.entry.idioms, fields: IDIOM_FIELDS, blank: blankIdiom};
+  if (listKey === 'proverbs') return {items: draft.entry.proverbs, fields: PROVERB_FIELDS, blank: blankProverb};
+  if (listKey === 'ruleExamples') return {items: draft.rule.examples, fields: RULE_EXAMPLE_FIELDS, blank: blankRuleExample};
+  return null;
+}
+function syncCurrentFormAllFields(listKey){
+  // A structural change to ANY one repeatable list re-renders the WHOLE
+  // form from draft state — so every field on the page must be synced
+  // first, not just the list being touched, or unsynced edits elsewhere
+  // (word, status, other lists...) would be silently reset.
+  if (listKey === 'ruleExamples') syncRuleFormToDraft(draft.ruleCollection);
+  else syncEntryFormToDraft();
+}
+function rlistAdd(listKey){
+  var ctx = getRlistContext(listKey);
+  if (!ctx) return;
+  syncCurrentFormAllFields(listKey);
+  var blank = ctx.blank();
+  blank.order = ctx.items.length;
+  ctx.items.push(blank);
+  formDirty = true;
+  renderContent();
+}
+function rlistRemove(listKey, id){
+  var ctx = getRlistContext(listKey);
+  if (!ctx) return;
+  syncCurrentFormAllFields(listKey);
+  var idx = ctx.items.findIndex(function(it){return it.id===id;});
+  if (idx>-1) ctx.items.splice(idx,1);
+  reindexOrder(sortByOrder(ctx.items));
+  formDirty = true;
+  renderContent();
+}
+function rlistMove(listKey, id, dir){
+  var ctx = getRlistContext(listKey);
+  if (!ctx) return;
+  syncCurrentFormAllFields(listKey);
+  var sorted = sortByOrder(ctx.items);
+  var idx = sorted.findIndex(function(it){return it.id===id;});
+  var swapIdx = dir==='up' ? idx-1 : idx+1;
+  if (swapIdx<0 || swapIdx>=sorted.length) return;
+  var tmp = sorted[idx].order;
+  sorted[idx].order = sorted[swapIdx].order;
+  sorted[swapIdx].order = tmp;
+  formDirty = true;
+  renderContent();
+}
+
+
+/* ============================================================
+   11. EMPTY STATE
+   ============================================================ */
+function emptyState(title, desc, actionHtml){
+  return '<div class="empty-state">'+glyphSlot('lg')+'<h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p>'+(actionHtml||'')+'</div>';
+}
+
+/* ============================================================
+   12. GLOBAL SEARCH ENGINE
+   ============================================================ */
+function performSearch(query){
+  query = (query||'').trim().toLowerCase();
+  if (!query) return [];
+  var groups = [];
+
+  var entryHits = DB.entries.filter(function(e){
+    var hay = [e.word,e.pronunciation,e.notes].map(function(x){return x||'';}).join(' ') + ' ' +
+      (e.meanings||[]).map(function(m){return (m.definition||'')+' '+(m.example||'')+' '+(m.exampleTranslation||'')+' '+(m.partOfSpeech||'');}).join(' ') + ' ' +
+      (e.derivedWords||[]).map(function(m){return (m.word||'')+' '+(m.meaning||'');}).join(' ') + ' ' +
+      (e.compoundWords||[]).map(function(m){return (m.word||'')+' '+(m.meaning||'');}).join(' ') + ' ' +
+      (e.idioms||[]).map(function(m){return (m.phrase||'')+' '+(m.meaning||'');}).join(' ') + ' ' +
+      (e.proverbs||[]).map(function(m){return (m.phrase||'')+' '+(m.meaning||'');}).join(' ');
+    return hay.toLowerCase().indexOf(query) > -1;
+  });
+  if (entryHits.length) groups.push({label:'Kata', items: entryHits.slice(0,8).map(function(e){
+    return {title:e.word, snippet:(e.meanings&&e.meanings[0]?e.meanings[0].definition:e.pronunciation)||'', page:'entry-view', id:e.id};
+  })});
+
+  var grammarHits = DB.grammar.filter(function(g){
+    return ((g.name||'')+' '+(g.explanation||'')+' '+(g.notes||'')+' '+(g.exceptions||'')).toLowerCase().indexOf(query)>-1;
+  });
+  if (grammarHits.length) groups.push({label:'Tata Bahasa', items: grammarHits.slice(0,6).map(function(g){
+    return {title:g.name, snippet:truncate(g.explanation,70), page:'grammar-view', id:g.id};
+  })});
+
+  var wfHits = DB.wordFormation.filter(function(g){
+    return ((g.name||'')+' '+(g.explanation||'')+' '+(g.notes||'')+' '+(g.type||'')).toLowerCase().indexOf(query)>-1;
+  });
+  if (wfHits.length) groups.push({label:'Pembentukan Kata', items: wfHits.slice(0,6).map(function(g){
+    return {title:g.name, snippet:truncate(g.explanation,70), page:'wf-view', id:g.id};
+  })});
+
+  var catHits = DB.categories.filter(function(c){
+    return ((c.name||'')+' '+(c.description||'')).toLowerCase().indexOf(query)>-1;
+  });
+  if (catHits.length) groups.push({label:'Kategori', items: catHits.slice(0,6).map(function(c){
+    return {title:c.name, snippet:truncate(c.description,70), page:'categories', id:c.id};
+  })});
+
+  var charHits = DB.alphabet.filter(function(c){
+    return ((c.character||'')+' '+(c.pronunciation||'')+' '+(c.sound||'')+' '+(c.notes||'')).toLowerCase().indexOf(query)>-1;
+  });
+  if (charHits.length) groups.push({label:'Aksara Saren', items: charHits.slice(0,6).map(function(c){
+    return {title:c.character||'(tanpa lambang)', snippet:c.pronunciation||'', page:'alphabet', id:c.id};
+  })});
+
+  return groups;
+}
+
+/* ============================================================
+   13. NAVIGATION CONFIG
+   ============================================================ */
+var NAV_ITEMS = [
+  {page:'dashboard', label:'Beranda', icon:'home', adminOnly:true},
+  {page:'dictionary', label:'Kamus', icon:'book'},
+  {page:'search', label:'Cari', icon:'search'},
+  {page:'grammar', label:'Tata Bahasa', icon:'grammar'},
+  {page:'wordformation', label:'Pembentukan Kata', icon:'formation'},
+  {page:'categories', label:'Kategori', icon:'tag'},
+  {page:'alphabet', label:'Aksara Saren', icon:'glyph'},
+  {page:'changelog', label:'Riwayat Perubahan', icon:'clock', adminOnly:true},
+  {page:'settings', label:'Pengaturan Bahasa', icon:'sliders', adminOnly:true},
+  {page:'importexport', label:'Impor / Ekspor', icon:'download', adminOnly:true}
+];
+var ADMIN_ONLY_PAGES = ['dashboard','changelog','settings','importexport','entry-edit','grammar-edit','wf-edit','category-edit','alphabet-edit'];
+var PAGE_TITLES = {
+  dashboard:'Beranda', dictionary:'Kamus', 'entry-view':'Kata', 'entry-edit':'Edit Kata',
+  search:'Cari',
+  grammar:'Tata Bahasa', 'grammar-view':'Aturan Tata Bahasa', 'grammar-edit':'Edit Aturan',
+  wordformation:'Pembentukan Kata', 'wf-view':'Aturan Pembentukan Kata', 'wf-edit':'Edit Aturan',
+  categories:'Kategori', 'category-edit':'Edit Kategori',
+  alphabet:'Aksara Saren', 'alphabet-edit':'Edit Aksara',
+  changelog:'Riwayat Perubahan', settings:'Pengaturan Bahasa', importexport:'Impor / Ekspor',
+  login:'Masuk'
+};
+function isActivePage(navPage){
+  var p = view.page;
+  if (navPage==='dictionary') return p==='dictionary'||p==='entry-view'||p==='entry-edit';
+  if (navPage==='grammar') return p==='grammar'||p==='grammar-view'||p==='grammar-edit';
+  if (navPage==='wordformation') return p==='wordformation'||p==='wf-view'||p==='wf-edit';
+  if (navPage==='alphabet') return p==='alphabet'||p==='alphabet-edit';
+  if (navPage==='categories') return p==='categories'||p==='category-edit';
+  return p===navPage;
+}
+function visibleNavItems(){
+  return NAV_ITEMS.filter(function(i){ return !i.adminOnly || isAdmin(); });
+}
+function accountNavHtml(){
+  if (isAdmin()){
+    return '<li><button type="button" class="navlink" data-action="logout"><span>Keluar ('+esc(currentUser.email||'admin')+')</span></button></li>';
+  }
+  return '<li><button type="button" class="navlink'+(isActivePage('login')?' active':'')+'" data-action="nav" data-page="login">'+icon('check',17)+'<span>Masuk sebagai Admin</span></button></li>';
+}
+
+/* ============================================================
+   14. CHROME RENDERERS
+   ============================================================ */
+function renderSidebar(){
+  var html = '<div class="brandmark">'+glyphSlot()+'<div class="brandtext"><b>KBBL</b><span>Bahasa Lunara</span></div></div>';
+  html += '<ul class="navlist">';
+  visibleNavItems().forEach(function(item){
+    html += '<li><button type="button" class="navlink'+(isActivePage(item.page)?' active':'')+'" data-action="nav" data-page="'+item.page+'">'+icon(item.icon,17)+'<span>'+item.label+'</span></button></li>';
+  });
+  html += '</ul><div class="navsection-label">Akun</div><ul class="navlist">'+accountNavHtml()+'</ul>';
+  document.getElementById('sidebar').innerHTML = html;
+}
+function renderTopbar(){
+  var title = PAGE_TITLES[view.page] || 'KBBL';
+  var html = '<button type="button" class="hamburger" data-action="open-drawer" aria-label="Buka menu">'+icon('menu',20)+'</button>';
+  html += '<span class="pagetitle">'+esc(title)+'</span>';
+  document.getElementById('topbar').innerHTML = html;
+}
+function renderBottomNav(){
+  var html = '';
+  if (isAdmin()){
+    html += '<button type="button" class="bn-item'+(isActivePage('dashboard')?' active':'')+'" data-action="nav" data-page="dashboard">'+icon('home',20)+'<span>Beranda</span></button>';
+    html += '<button type="button" class="bn-item'+(isActivePage('dictionary')?' active':'')+'" data-action="nav" data-page="dictionary">'+icon('book',20)+'<span>Kamus</span></button>';
+    html += '<button type="button" class="bn-item'+(isActivePage('search')?' active':'')+'" data-action="nav" data-page="search">'+icon('search',20)+'<span>Cari</span></button>';
+    html += '<button type="button" class="bn-item" data-action="open-more">'+icon('more',20)+'<span>Lainnya</span></button>';
+  } else {
+    html += '<button type="button" class="bn-item'+(isActivePage('dictionary')?' active':'')+'" data-action="nav" data-page="dictionary">'+icon('book',20)+'<span>Kamus</span></button>';
+    html += '<button type="button" class="bn-item'+(isActivePage('search')?' active':'')+'" data-action="nav" data-page="search">'+icon('search',20)+'<span>Cari</span></button>';
+    html += '<button type="button" class="bn-item" data-action="open-more">'+icon('more',20)+'<span>Lainnya</span></button>';
+    html += '<button type="button" class="bn-item'+(isActivePage('login')?' active':'')+'" data-action="nav" data-page="login">'+icon('check',20)+'<span>Masuk</span></button>';
+  }
+  document.getElementById('bottomnav').innerHTML = html;
+}
+function renderMoreSheet(){
+  var items = visibleNavItems().filter(function(i){ return i.page!=='dashboard' && i.page!=='dictionary' && i.page!=='search'; });
+  var html = '<div class="more-sheet"><div class="sheet-handle"></div><ul class="navlist">';
+  items.forEach(function(item){
+    html += '<li><button type="button" class="navlink" data-action="nav" data-page="'+item.page+'">'+icon(item.icon,17)+'<span>'+item.label+'</span></button></li>';
+  });
+  html += '<li><hr class="divider" style="margin:6px 0;"></li>' + accountNavHtml() + '</ul></div>';
+  document.getElementById('more-sheet-root').innerHTML = html;
+}
+function renderMobileDrawer(){
+  var html = '<div class="mobile-drawer"><div class="brandmark">'+glyphSlot()+'<div class="brandtext"><b>KBBL</b><span>Bahasa Lunara</span></div></div><ul class="navlist">';
+  visibleNavItems().forEach(function(item){
+    html += '<li><button type="button" class="navlink'+(isActivePage(item.page)?' active':'')+'" data-action="nav" data-page="'+item.page+'">'+icon(item.icon,17)+'<span>'+item.label+'</span></button></li>';
+  });
+  html += '</ul><div class="navsection-label">Akun</div><ul class="navlist">'+accountNavHtml()+'</ul></div>';
+  document.getElementById('mobile-drawer-root').innerHTML = html;
+}
+function openDrawer(){ renderMobileDrawer(); document.getElementById('drawer-backdrop').classList.remove('hidden'); }
+function openMore(){ renderMoreSheet(); document.getElementById('drawer-backdrop').classList.remove('hidden'); }
+function closeOverlays(){
+  document.getElementById('drawer-backdrop').classList.add('hidden');
+  document.getElementById('mobile-drawer-root').innerHTML='';
+  document.getElementById('more-sheet-root').innerHTML='';
+}
+
+/* ============================================================
+   15. ROUTING
+   ============================================================ */
+function isFormPage(page){
+  return ['entry-edit','grammar-edit','wf-edit','category-edit','alphabet-edit'].indexOf(page) > -1;
+}
+function navigateTo(page, id){
+  if (isFormPage(view.page) && formDirty){
+    if (!confirm('Perubahan belum disimpan akan hilang. Lanjutkan tanpa menyimpan?')) return;
+  }
+  if (ADMIN_ONLY_PAGES.indexOf(page) > -1 && !isAdmin()){
+    toast('Silakan masuk sebagai admin dulu.');
+    page = 'login';
+    id = null;
+  }
+  formDirty = false;
+  view = {page:page, id:id||null};
+  closeOverlays();
+  renderAll();
+  window.scrollTo(0,0);
+}
+function renderAll(){
+  renderSidebar();
+  renderTopbar();
+  renderBottomNav();
+  renderContent();
+}
+function renderContent(){
+  document.getElementById('content').innerHTML = renderPage();
+  afterContentRender();
+}
+function renderPage(){
+  switch(view.page){
+    case 'dashboard': return pageDashboard();
+    case 'dictionary': return pageDictionaryList();
+    case 'entry-view': return pageEntryView();
+    case 'entry-edit': return pageEntryEdit();
+    case 'search': return pageSearch();
+    case 'login': return pageLogin();
+    case 'grammar': return pageRuleList('grammar');
+    case 'grammar-view': return pageRuleView('grammar');
+    case 'grammar-edit': return pageRuleEdit('grammar');
+    case 'wordformation': return pageRuleList('wordFormation');
+    case 'wf-view': return pageRuleView('wordFormation');
+    case 'wf-edit': return pageRuleEdit('wordFormation');
+    case 'categories': return pageCategories();
+    case 'category-edit': return pageCategoryEdit();
+    case 'alphabet': return pageAlphabet();
+    case 'alphabet-edit': return pageAlphabetEdit();
+    case 'changelog': return pageChangelog();
+    case 'settings': return pageSettings();
+    case 'importexport': return pageImportExport();
+    default: return isAdmin() ? pageDashboard() : pageDictionaryList();
+  }
+}
+function pageLogin(){
+  var html = '<div class="page-header"><div><h1>Masuk</h1><div class="page-sub">Khusus admin \u2014 diperlukan untuk menambah dan mengubah data KBBL</div></div></div>';
+  html += '<div class="card" style="max-width:420px;">';
+  html += '<form id="login-form">';
+  html += '<div class="field"><label>Email</label><input type="email" id="login-email" class="input" autocomplete="username" required></div>';
+  html += '<div class="field" style="margin-bottom:10px;"><label>Kata Sandi</label><input type="password" id="login-password" class="input" autocomplete="current-password" required></div>';
+  html += '<div id="login-error" style="color:var(--brick-ink);font-size:12.5px;margin-bottom:12px;"></div>';
+  html += '<button type="submit" class="btn btn-primary btn-block">Masuk</button>';
+  html += '</form></div>';
+  html += '<p style="font-size:12.5px;color:var(--ink-faint);margin-top:14px;max-width:420px;">Kamus tetap bisa dibaca tanpa masuk \u2014 login hanya diperlukan untuk menambah atau mengubah data.</p>';
+  return html;
+}
+async function handleLoginSubmit(){
+  var email = document.getElementById('login-email').value.trim();
+  var password = document.getElementById('login-password').value;
+  var errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  if (!email || !password){ errEl.textContent = 'Isi email dan kata sandi.'; return; }
+  if (!supabaseClient){ errEl.textContent = 'Layanan login belum siap. Coba muat ulang halaman.'; return; }
+  try {
+    var res = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
+    if (res.error){
+      errEl.textContent = (res.error.message && res.error.message.indexOf('Invalid') > -1) ? 'Email atau kata sandi salah.' : res.error.message;
+      return;
+    }
+    currentUser = res.data.user;
+    await loadDatabase();
+    toast('Berhasil masuk.');
+    navigateTo('dashboard');
+  } catch (e) {
+    errEl.textContent = e.message || 'Gagal masuk.';
+  }
+}
+async function handleLogout(){
+  if (supabaseClient){ try { await supabaseClient.auth.signOut(); } catch (e) {} }
+  currentUser = null;
+  await loadDatabase();
+  toast('Berhasil keluar.');
+  navigateTo('dictionary');
+}
+
+var searchPageQuery = '';
+function pageSearch(){
+  var html = '<div class="page-header"><div><h1>Cari</h1><div class="page-sub">Telusuri kata, makna, tata bahasa, kategori, aksara Saren, dan catatan</div></div></div>';
+  html += '<div class="searchbox" style="margin-bottom:18px;">'+icon('search',16)+'<label for="page-search-input" class="sr-only">Cari di KBBL</label><input id="page-search-input" type="text" placeholder="Cari kata, tata bahasa, aksara..." autocomplete="off" value="'+esc(searchPageQuery)+'"></div>';
+  html += '<div id="page-search-results">'+renderSearchPageResults(searchPageQuery)+'</div>';
+  return html;
+}
+function renderSearchPageResults(q){
+  q = (q||'').trim();
+  if (!q) return emptyState('Mulai ketik untuk mencari','Hasil dari kata, makna, tata bahasa, kategori, aksara Saren, dan catatan akan muncul di sini.','');
+  var groups = performSearch(q);
+  if (!groups.length) return emptyState('Tidak ada hasil untuk "'+esc(q)+'"','Coba kata kunci lain.','');
+  var html = '<div class="simple-list">';
+  groups.forEach(function(g){
+    html += '<div class="sr-group-label" style="padding:12px 16px 6px;">'+esc(g.label)+'</div>';
+    g.items.forEach(function(it){
+      html += '<div class="row-item"><div class="row-main" data-action="nav" data-page="'+it.page+'" data-id="'+it.id+'">';
+      html += '<div class="row-title">'+esc(it.title)+'</div><div class="row-sub">'+esc(it.snippet)+'</div>';
+      html += '</div></div>';
+    });
+  });
+  html += '</div>';
+  return html;
+}
+function refreshSearchPage(){
+  var el = document.getElementById('page-search-results');
+  if (el) el.innerHTML = renderSearchPageResults(searchPageQuery);
+}
+function wireSearchPage(){
+  var input = document.getElementById('page-search-input');
+  if (!input) return;
+  input.addEventListener('input', function(){
+    searchPageQuery = input.value;
+    refreshSearchPage();
+  });
+  input.focus();
+}
+
+/* ============================================================
+   16. DASHBOARD
+   ============================================================ */
+function statCard(num, label, barColor){
+  return '<div class="stat-card" style="--bar:'+barColor+'"><div class="stat-num">'+num+'</div><div class="stat-label">'+esc(label)+'</div></div>';
+}
+function statCardText(val, label, barColor){
+  return '<div class="stat-card" style="--bar:'+barColor+'"><div class="stat-num mono" style="font-size:21px">'+esc(val)+'</div><div class="stat-label">'+esc(label)+'</div></div>';
+}
+function pageDashboard(){
+  var total = DB.entries.length;
+  var official = DB.entries.filter(function(e){return e.status==='OFFICIAL';}).length;
+  var draftCount = DB.entries.filter(function(e){return e.status==='DRAFT';}).length;
+  var archived = DB.entries.filter(function(e){return e.status==='ARCHIVED';}).length;
+
+  var html = '<div class="page-header"><div><h1>Beranda</h1><div class="page-sub">Ringkasan perkembangan Bahasa Lunara</div></div></div>';
+
+  html += '<div class="stat-grid">';
+  html += statCard(total, 'Total Kata', 'var(--ink)');
+  html += statCard(official, 'Kata Resmi', 'var(--accent)');
+  html += statCard(draftCount, 'Draf', 'var(--brass)');
+  html += statCard(archived, 'Diarsipkan', 'var(--stone)');
+  html += '</div>';
+
+  html += '<div class="stat-grid">';
+  html += statCard(DB.grammar.length, 'Aturan Tata Bahasa', 'var(--accent)');
+  html += statCard(DB.alphabet.length, 'Aksara Saren', 'var(--brass)');
+  html += statCardText(DB.settings.languageVersion || '0.1.0', 'Versi Bahasa', 'var(--ink)');
+  html += statCard(DB.wordFormation.length, 'Aturan Pembentukan Kata', 'var(--accent)');
+  html += '</div>';
+
+  html += '<div class="section-block"><div class="section-title">Perubahan Terbaru</div>';
+  var recent = DB.changelog.slice(0,10);
+  if (!recent.length){
+    html += emptyState('Belum ada aktivitas', 'Perubahan yang kamu buat di KBBL akan muncul di sini.');
+  } else {
+    html += '<div class="activity-list">';
+    recent.forEach(function(c){
+      html += '<div class="activity-item"><span class="activity-dot"></span><div><div class="act-desc">'+esc(c.description)+'</div><div class="act-time">'+timeAgo(c.timestamp)+'</div></div></div>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+
+  if (!DB.entries.length){
+    html += emptyState('Kamus masih kosong', 'Mulai bangun Bahasa Lunara dengan menambahkan kata pertamamu.',
+      '<button type="button" class="btn btn-primary" data-action="nav" data-page="entry-edit" data-id="new">'+icon('plus',15)+' Tambah Kata Pertama</button>');
+  }
+  return html;
+}
+/* ============================================================
+   16B. LIST FILTER HELPERS (reused by every list page: Kamus,
+   Tata Bahasa, Pembentukan Kata, Kategori, Aksara Saren)
+   ============================================================ */
+var listFilterState = {};
+function getListFilter(key){
+  if (!listFilterState[key]) listFilterState[key] = {query:'', status:''};
+  return listFilterState[key];
+}
+function listContainerId(key){ return 'list-container-'+key; }
+function renderListToolbar(key, placeholderText, showStatus){
+  var f = getListFilter(key);
+  var html = '<div class="list-toolbar">';
+  html += '<div class="searchbox toolbar-search">'+icon('search',15)+'<input type="text" id="lf-text-'+key+'" placeholder="'+esc(placeholderText)+'" value="'+esc(f.query)+'" autocomplete="off"></div>';
+  if (showStatus){
+    html += '<select class="select" id="lf-status-'+key+'"><option value="">Semua Status</option>';
+    STATUSES.forEach(function(s){ html += '<option value="'+s+'"'+(f.status===s?' selected':'')+'>'+STATUS_LABEL_ID[s]+'</option>'; });
+    html += '</select>';
+  }
+  html += '</div>';
+  return html;
+}
+function wireListToolbar(key, refreshFn){
+  var f = getListFilter(key);
+  var t = document.getElementById('lf-text-'+key);
+  var s = document.getElementById('lf-status-'+key);
+  if (t) t.addEventListener('input', function(){ f.query = t.value; refreshFn(); });
+  if (s) s.addEventListener('change', function(){ f.status = s.value; refreshFn(); });
+}
+function afterContentRender(){
+  if (view.page === 'dictionary') wireListToolbar('dictionary', refreshDictList);
+  if (view.page === 'search') wireSearchPage();
+  if (view.page === 'grammar') wireListToolbar('grammar', function(){ refreshRuleList('grammar'); });
+  if (view.page === 'wordformation') wireListToolbar('wordFormation', function(){ refreshRuleList('wordFormation'); });
+  if (view.page === 'categories') wireListToolbar('categories', refreshCategoryList);
+  if (view.page === 'alphabet') wireListToolbar('alphabet', refreshAlphabetList);
+  if (view.page === 'changelog') wireChangelogFilters();
+}
+
+/* ============================================================
+   17. DICTIONARY SECTION
+   ============================================================ */
+function blankEntry(){
+  return {
+    id:null, word:'', pronunciation:'', status:'DRAFT', notes:'', categoryIds:[],
+    meanings:[blankMeaning()], derivedWords:[], compoundWords:[], idioms:[], proverbs:[]
+  };
+}
+function openEntryEditor(id){
+  var existing = id ? byId(DB.entries, id) : null;
+  draft.entry = existing ? JSON.parse(JSON.stringify(existing)) : blankEntry();
+  if (!draft.entry.meanings) draft.entry.meanings = [];
+  if (!draft.entry.derivedWords) draft.entry.derivedWords = [];
+  if (!draft.entry.compoundWords) draft.entry.compoundWords = [];
+  if (!draft.entry.idioms) draft.entry.idioms = [];
+  if (!draft.entry.proverbs) draft.entry.proverbs = [];
+  if (!draft.entry.categoryIds) draft.entry.categoryIds = [];
+  navigateTo('entry-edit', id);
+}
+
+function pageDictionaryList(){
+  var html = '<div class="page-header"><div><h1>Kamus</h1><div class="page-sub">'+DB.entries.length+' kata tercatat</div></div>';
+  if (isAdmin()) html += '<div class="page-actions"><button type="button" class="btn btn-primary" data-action="nav" data-page="entry-edit" data-id="new">'+icon('plus',15)+' Tambah Kata</button></div>';
+  html += '</div>';
+  html += renderListToolbar('dictionary','Cari kata...', true);
+  html += '<div id="'+listContainerId('dictionary')+'">'+renderDictListItems()+'</div>';
+  return html;
+}
+function renderDictListItems(){
+  var f = getListFilter('dictionary');
+  var q = f.query.trim().toLowerCase();
+  var list = DB.entries.filter(function(e){
+    var matchQ = !q || (e.word||'').toLowerCase().indexOf(q)>-1;
+    var matchS = !f.status || e.status===f.status;
+    return matchQ && matchS;
+  }).sort(function(a,b){ return (a.word||'').localeCompare(b.word||'','id'); });
+
+  if (!list.length){
+    return emptyState(DB.entries.length? 'Tidak ada kata yang cocok':'Kamus masih kosong',
+      DB.entries.length? 'Coba ubah kata kunci atau filter status.':'Mulai bangun Bahasa Lunara dengan menambahkan kata pertamamu.',
+      (DB.entries.length || !isAdmin()) ? '' : '<button type="button" class="btn btn-primary" data-action="nav" data-page="entry-edit" data-id="new">'+icon('plus',15)+' Tambah Kata Pertama</button>');
+  }
+  var html = '<div class="simple-list">';
+  list.forEach(function(e){
+    var firstDef = (e.meanings&&e.meanings.length) ? truncate(e.meanings[0].definition||e.meanings[0].partOfSpeech||'',64) : '';
+    html += '<div class="row-item">';
+    html += '<div class="row-main" data-action="nav" data-page="entry-view" data-id="'+e.id+'">';
+    html += '<div class="row-title">'+esc(e.word||'(tanpa nama)')+' '+statusBadge(e.status)+'</div>';
+    html += '<div class="row-sub">'+esc(firstDef||e.pronunciation||'')+'</div>';
+    html += '</div>';
+    if (isAdmin()) html += '<div class="row-actions"><button type="button" class="link-btn" data-action="nav" data-page="entry-edit" data-id="'+e.id+'">Edit</button></div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+function refreshDictList(){
+  var el = document.getElementById(listContainerId('dictionary'));
+  if (el) el.innerHTML = renderDictListItems();
+}
+
+function pageEntryView(){
+  var e = byId(DB.entries, view.id);
+  if (!e) return emptyState('Kata tidak ditemukan','Kata ini mungkin sudah dihapus atau dipindahkan.','<button type="button" class="btn" data-action="nav" data-page="dictionary">Kembali ke Kamus</button>');
+  var html = '<button type="button" class="back-link" data-action="nav" data-page="dictionary">'+icon('chevronLeft',15)+' Kamus</button>';
+
+  html += '<div class="entry-head"><div class="eh-top"><div>';
+  html += '<div class="entry-word">'+esc(e.word||'(tanpa nama)')+'</div>';
+  if (e.pronunciation) html += '<div class="entry-pron">/'+esc(String(e.pronunciation).replace(/^\/+|\/+$/g,''))+'/</div>';
+  html += '</div>'+glyphSlot()+'</div>';
+  html += '<div class="entry-meta-row">'+statusBadge(e.status)+'<span class="ver-tag">v'+(e.version||1)+'</span><span class="ver-tag">Diperbarui '+timeAgo(e.updatedAt)+'</span></div>';
+  if (e.categoryIds && e.categoryIds.length){
+    html += '<div class="entry-cats">';
+    e.categoryIds.forEach(function(cid){
+      var c = byId(DB.categories, cid);
+      if (c) html += '<span class="cat-tag">'+esc(c.name)+'</span>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+
+  var meanings = sortByOrder(e.meanings);
+  if (meanings.length){
+    html += '<div class="card" style="margin-bottom:18px;">';
+    meanings.forEach(function(m, idx){
+      html += '<div class="meaning-block"><div class="meaning-num">'+(idx+1)+'</div><div class="meaning-body">';
+      html += '<div class="meaning-tags">';
+      if (m.partOfSpeech) html += '<span class="pos-tag">'+esc(m.partOfSpeech)+'</span>';
+      if (m.label) html += '<span class="label-tag">'+esc(m.label)+'</span>';
+      html += '</div>';
+      if (m.definition) html += '<div class="meaning-def">'+nl2br(m.definition)+'</div>';
+      if (m.example){
+        html += '<div class="meaning-example"><div class="ex-lu">'+nl2br(m.example)+'</div>';
+        if (m.exampleTranslation) html += '<div class="ex-id">'+nl2br(m.exampleTranslation)+'</div>';
+        html += '</div>';
+      }
+      html += '</div></div>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="card" style="margin-bottom:18px;color:var(--ink-faint);font-size:13.5px;">Belum ada makna. Klik Edit untuk menambahkan.</div>';
+  }
+
+  html += renderSubSection('Kata Turunan', e.derivedWords, 'derived');
+  html += renderSubSection('Kata Majemuk', e.compoundWords, 'compound');
+  html += renderSubSection('Ungkapan / Idiom', e.idioms, 'idiom');
+  html += renderSubSection('Peribahasa', e.proverbs, 'proverb');
+
+  if (e.notes && isAdmin()){
+    html += '<div class="section-block"><div class="section-title">Catatan Admin</div><div class="card">'+nl2br(e.notes)+'</div></div>';
+  }
+
+  if (isAdmin()){
+    html += '<div class="btnrow" style="margin:22px 0;">';
+    html += '<button type="button" class="btn btn-primary" data-action="nav" data-page="entry-edit" data-id="'+e.id+'">Edit</button>';
+    html += '<button type="button" class="btn" data-action="duplicate" data-coll="entries" data-id="'+e.id+'">Duplikat</button>';
+    if (e.status==='ARCHIVED'){
+      html += '<button type="button" class="btn" data-action="restore" data-coll="entries" data-id="'+e.id+'">Pulihkan</button>';
+    } else {
+      html += '<button type="button" class="btn" data-action="archive" data-coll="entries" data-id="'+e.id+'">Arsipkan</button>';
+    }
+    html += '<button type="button" class="btn btn-danger" data-action="delete" data-coll="entries" data-id="'+e.id+'" style="margin-left:auto;">Hapus</button>';
+    html += '</div>';
+    html += renderEntryHistory(e.id);
+  }
+  return html;
+}
+function renderSubSection(label, items, kind){
+  items = sortByOrder(items||[]);
+  if (!items.length) return '';
+  var html = '<div class="section-block"><div class="sub-section-label">'+esc(label)+'</div><div class="card">';
+  items.forEach(function(it){
+    html += '<div class="sub-item"><div>';
+    if (kind==='derived' || kind==='compound'){
+      html += '<div class="si-word">'+esc(it.word)+(it.pronunciation?'<span class="si-pron">/'+esc(it.pronunciation)+'/</span>':'')+'</div>';
+      if (it.meaning) html += '<div class="si-meaning">'+esc(it.meaning)+'</div>';
+    } else if (kind==='idiom'){
+      html += '<div class="si-word">'+esc(it.phrase)+'</div>';
+      if (it.meaning) html += '<div class="si-meaning">'+esc(it.meaning)+'</div>';
+      if (it.example) html += '<div class="si-meaning" style="font-style:italic;">'+esc(it.example)+(it.exampleTranslation?' — '+esc(it.exampleTranslation):'')+'</div>';
+    } else if (kind==='proverb'){
+      html += '<div class="si-word">'+esc(it.phrase)+'</div>';
+      if (it.literal) html += '<div class="si-meaning">Harfiah: '+esc(it.literal)+'</div>';
+      if (it.meaning) html += '<div class="si-meaning">'+esc(it.meaning)+'</div>';
+    }
+    html += '</div></div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+function renderEntryHistory(id){
+  var logs = DB.changelog.filter(function(c){ return c.entityId===id; }).slice(0,6);
+  if (!logs.length) return '';
+  var html = '<div class="section-block"><div class="section-title">Riwayat Kata Ini</div><div class="activity-list">';
+  logs.forEach(function(c){
+    html += '<div class="activity-item"><span class="activity-dot"></span><div><div class="act-desc">'+esc(c.description)+'</div><div class="act-time">'+fmtDateTime(c.timestamp)+'</div></div></div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function pageEntryEdit(){
+  if (!draft.entry) draft.entry = blankEntry();
+  var e = draft.entry;
+  var isNew = !e.id;
+  var fallback = isNew ? 'dictionary' : 'entry-view';
+  var html = '<button type="button" class="back-link" data-action="cancel-edit" data-fallback="'+fallback+'" data-id="'+(e.id||'')+'">'+icon('chevronLeft',15)+' Batal</button>';
+  html += '<div class="page-header"><div><h1>'+(isNew?'Kata Baru':'Edit Kata')+'</h1></div></div>';
+
+  html += '<div class="card" style="margin-bottom:20px;">';
+  html += '<div class="field-row field-row-2">';
+  html += '<div class="field"><label>Kata (Lunara)</label><input id="f-word" class="input input-lunara" type="text" value="'+esc(e.word)+'" placeholder="mis. luna"></div>';
+  html += '<div class="field"><label>Pelafalan</label><input id="f-pronunciation" class="input input-mono" type="text" value="'+esc(e.pronunciation)+'" placeholder="lu-na"></div>';
+  html += '</div>';
+  html += '<div class="field"><label>Status</label><select id="f-status" class="select">';
+  STATUSES.forEach(function(s){ html += '<option value="'+s+'"'+(e.status===s?' selected':'')+'>'+STATUS_LABEL_ID[s]+'</option>'; });
+  html += '</select></div>';
+
+  html += '<div class="field"><label>Kategori</label><div class="chipset">';
+  if (!DB.categories.length){
+    html += '<span class="hint">Belum ada kategori — tambahkan lewat menu Kategori.</span>';
+  } else {
+    DB.categories.forEach(function(c){
+      var on = (e.categoryIds||[]).indexOf(c.id) > -1;
+      html += '<button type="button" class="chip-check'+(on?' on':'')+'" data-action="toggle-entry-category" data-id="'+c.id+'">'+esc(c.name)+'</button>';
+    });
+  }
+  html += '</div></div>';
+
+  html += '<div class="field" style="margin-bottom:0;"><label>Catatan Admin</label><textarea id="f-notes" class="textarea" placeholder="Catatan internal, opsional">'+esc(e.notes)+'</textarea></div>';
+  html += '</div>';
+
+  html += '<div class="section-block"><div class="section-title">Makna</div>';
+  html += renderRlist({listKey:'meanings', items:e.meanings, fields:MEANING_FIELDS(), itemNameSingular:'Makna', itemNamePlural:'makna', addLabel:'Tambah Makna'});
+  html += '</div>';
+
+  html += '<div class="section-block"><div class="section-title">Kata Turunan</div>';
+  html += renderRlist({listKey:'derivedWords', items:e.derivedWords, fields:SUBWORD_FIELDS, itemNameSingular:'Kata Turunan', itemNamePlural:'kata turunan', addLabel:'Tambah Kata Turunan'});
+  html += '</div>';
+
+  html += '<div class="section-block"><div class="section-title">Kata Majemuk</div>';
+  html += renderRlist({listKey:'compoundWords', items:e.compoundWords, fields:SUBWORD_FIELDS, itemNameSingular:'Kata Majemuk', itemNamePlural:'kata majemuk', addLabel:'Tambah Kata Majemuk'});
+  html += '</div>';
+
+  html += '<div class="section-block"><div class="section-title">Ungkapan / Idiom</div>';
+  html += renderRlist({listKey:'idioms', items:e.idioms, fields:IDIOM_FIELDS, itemNameSingular:'Ungkapan', itemNamePlural:'ungkapan', addLabel:'Tambah Ungkapan'});
+  html += '</div>';
+
+  html += '<div class="section-block"><div class="section-title">Peribahasa</div>';
+  html += renderRlist({listKey:'proverbs', items:e.proverbs, fields:PROVERB_FIELDS, itemNameSingular:'Peribahasa', itemNamePlural:'peribahasa', addLabel:'Tambah Peribahasa'});
+  html += '</div>';
+
+  html += '<div class="btnrow" style="margin-top:24px;">';
+  html += '<button type="button" class="btn btn-primary" data-action="save-entry">'+icon('check',15)+' Simpan Kata</button>';
+  html += '<button type="button" class="btn" data-action="cancel-edit" data-fallback="'+fallback+'" data-id="'+(e.id||'')+'">Batal</button>';
+  html += '</div>';
+  return html;
+}
+
+function toggleEntryCategory(catId){
+  syncEntryFormToDraft();
+  var e = draft.entry;
+  var idx = (e.categoryIds||[]).indexOf(catId);
+  if (idx>-1) e.categoryIds.splice(idx,1); else e.categoryIds.push(catId);
+  formDirty = true;
+  renderContent();
+}
+
+function syncEntryFormToDraft(){
+  var e = draft.entry;
+  var wordEl = document.getElementById('f-word');
+  if (!wordEl) return;
+  e.word = wordEl.value;
+  e.pronunciation = document.getElementById('f-pronunciation').value;
+  e.status = document.getElementById('f-status').value;
+  e.notes = document.getElementById('f-notes').value;
+  syncRlistFromDOM('meanings', e.meanings, MEANING_FIELDS());
+  syncRlistFromDOM('derivedWords', e.derivedWords, SUBWORD_FIELDS);
+  syncRlistFromDOM('compoundWords', e.compoundWords, SUBWORD_FIELDS);
+  syncRlistFromDOM('idioms', e.idioms, IDIOM_FIELDS);
+  syncRlistFromDOM('proverbs', e.proverbs, PROVERB_FIELDS);
+}
+
+async function saveEntryFromForm(){
+  syncEntryFormToDraft();
+  var e = draft.entry;
+  if (!e.word || !e.word.trim()){
+    toast('Kata (Lunara) wajib diisi.');
+    return;
+  }
+  reindexOrder(sortByOrder(e.meanings));
+  reindexOrder(sortByOrder(e.derivedWords));
+  reindexOrder(sortByOrder(e.compoundWords));
+  reindexOrder(sortByOrder(e.idioms));
+  reindexOrder(sortByOrder(e.proverbs));
+
+  var isNew = !e.id;
+  try {
+    var saved = isNew ? await crudCreate('entries', e) : await crudUpdate('entries', e.id, e);
+    formDirty = false;
+    draft.entry = null;
+    toast('Kata tersimpan.');
+    navigateTo('entry-view', saved.id);
+  } catch (err) {
+    toast('Gagal menyimpan kata: ' + err.message);
+  }
+}
+
+/* ============================================================
+   18. RULES SECTION — shared engine for Tata Bahasa (grammar)
+   and Pembentukan Kata (wordFormation): same shape, same UI.
+   ============================================================ */
+var RULE_LABELS = {
+  grammar: {title:'Tata Bahasa', addWord:'Tambah Aturan Tata Bahasa', listPage:'grammar', viewPage:'grammar-view', editPage:'grammar-edit'},
+  wordFormation: {title:'Pembentukan Kata', addWord:'Tambah Aturan Pembentukan Kata', listPage:'wordformation', viewPage:'wf-view', editPage:'wf-edit'}
+};
+function blankRule(coll){
+  var r = {id:null, name:'', explanation:'', exceptions:'', notes:'', status:'DRAFT', examples:[]};
+  if (coll==='wordFormation') r.type = '';
+  return r;
+}
+function openRuleEditor(coll, id){
+  var existing = id ? byId(DB[coll], id) : null;
+  draft.rule = existing ? JSON.parse(JSON.stringify(existing)) : blankRule(coll);
+  draft.ruleCollection = coll;
+  if (!draft.rule.examples) draft.rule.examples = [];
+  navigateTo(coll==='grammar' ? 'grammar-edit' : 'wf-edit', id);
+}
+
+function pageRuleList(coll){
+  var meta = RULE_LABELS[coll];
+  var html = '<div class="page-header"><div><h1>'+meta.title+'</h1><div class="page-sub">'+DB[coll].length+' aturan tercatat</div></div>';
+  if (isAdmin()) html += '<div class="page-actions"><button type="button" class="btn btn-primary" data-action="nav" data-page="'+meta.editPage+'" data-id="new">'+icon('plus',15)+' '+meta.addWord+'</button></div>';
+  html += '</div>';
+  html += renderListToolbar(coll, 'Cari aturan...', true);
+  html += '<div id="'+listContainerId(coll)+'">'+renderRuleListItems(coll)+'</div>';
+  return html;
+}
+function renderRuleListItems(coll){
+  var meta = RULE_LABELS[coll];
+  var f = getListFilter(coll);
+  var q = f.query.trim().toLowerCase();
+  var list = DB[coll].filter(function(r){
+    var matchQ = !q || (r.name||'').toLowerCase().indexOf(q)>-1 || (r.explanation||'').toLowerCase().indexOf(q)>-1;
+    var matchS = !f.status || r.status===f.status;
+    return matchQ && matchS;
+  }).sort(function(a,b){ return (a.name||'').localeCompare(b.name||'','id'); });
+
+  if (!list.length){
+    return emptyState(DB[coll].length?'Tidak ada aturan yang cocok':'Belum ada aturan',
+      DB[coll].length?'Coba ubah kata kunci atau filter status.':'Tambahkan aturan '+meta.title.toLowerCase()+' pertama.',
+      (DB[coll].length || !isAdmin())?'':'<button type="button" class="btn btn-primary" data-action="nav" data-page="'+meta.editPage+'" data-id="new">'+icon('plus',15)+' '+meta.addWord+'</button>');
+  }
+  var html = '<div class="simple-list">';
+  list.forEach(function(r){
+    html += '<div class="row-item">';
+    html += '<div class="row-main" data-action="nav" data-page="'+meta.viewPage+'" data-id="'+r.id+'">';
+    html += '<div class="row-title">'+esc(r.name||'(tanpa nama)')+' '+statusBadge(r.status)+'</div>';
+    html += '<div class="row-sub">'+esc(truncate(r.explanation,70)||'')+'</div>';
+    html += '</div>';
+    if (isAdmin()) html += '<div class="row-actions"><button type="button" class="link-btn" data-action="nav" data-page="'+meta.editPage+'" data-id="'+r.id+'">Edit</button></div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+function refreshRuleList(coll){
+  var el = document.getElementById(listContainerId(coll));
+  if (el) el.innerHTML = renderRuleListItems(coll);
+}
+
+function pageRuleView(coll){
+  var meta = RULE_LABELS[coll];
+  var r = byId(DB[coll], view.id);
+  if (!r) return emptyState('Aturan tidak ditemukan','Aturan ini mungkin sudah dihapus.','<button type="button" class="btn" data-action="nav" data-page="'+meta.listPage+'">Kembali</button>');
+  var html = '<button type="button" class="back-link" data-action="nav" data-page="'+meta.listPage+'">'+icon('chevronLeft',15)+' '+meta.title+'</button>';
+  html += '<div class="entry-head"><div class="eh-top"><div>';
+  html += '<div class="entry-word" style="font-size:26px;">'+esc(r.name||'(tanpa nama)')+'</div>';
+  if (coll==='wordFormation' && r.type) html += '<div class="entry-pron">'+esc(r.type)+'</div>';
+  html += '</div></div>';
+  html += '<div class="entry-meta-row">'+statusBadge(r.status)+'<span class="ver-tag">v'+(r.version||1)+'</span><span class="ver-tag">Diperbarui '+timeAgo(r.updatedAt)+'</span></div>';
+  html += '</div>';
+
+  if (r.explanation) html += '<div class="card" style="margin-bottom:18px;"><div class="meaning-def">'+nl2br(r.explanation)+'</div></div>';
+
+  var examples = sortByOrder(r.examples||[]);
+  if (examples.length){
+    html += '<div class="section-block"><div class="sub-section-label">Contoh</div><div class="card">';
+    examples.forEach(function(ex){
+      html += '<div class="sub-item"><div><div class="ex-lu" style="font-size:14.5px;">'+esc(ex.lunara)+'</div>';
+      if (ex.indonesian) html += '<div class="ex-id">'+esc(ex.indonesian)+'</div>';
+      html += '</div></div>';
+    });
+    html += '</div></div>';
+  }
+  if (r.exceptions) html += '<div class="section-block"><div class="sub-section-label">Pengecualian</div><div class="card">'+nl2br(r.exceptions)+'</div></div>';
+  if (r.notes && isAdmin()) html += '<div class="section-block"><div class="sub-section-label">Catatan</div><div class="card">'+nl2br(r.notes)+'</div></div>';
+
+  if (isAdmin()){
+    html += '<div class="btnrow" style="margin:22px 0;">';
+    html += '<button type="button" class="btn btn-primary" data-action="nav" data-page="'+meta.editPage+'" data-id="'+r.id+'">Edit</button>';
+    html += '<button type="button" class="btn" data-action="duplicate" data-coll="'+coll+'" data-id="'+r.id+'">Duplikat</button>';
+    if (r.status==='ARCHIVED'){
+      html += '<button type="button" class="btn" data-action="restore" data-coll="'+coll+'" data-id="'+r.id+'">Pulihkan</button>';
+    } else {
+      html += '<button type="button" class="btn" data-action="archive" data-coll="'+coll+'" data-id="'+r.id+'">Arsipkan</button>';
+    }
+    html += '<button type="button" class="btn btn-danger" data-action="delete" data-coll="'+coll+'" data-id="'+r.id+'" style="margin-left:auto;">Hapus</button>';
+    html += '</div>';
+
+    var logs = DB.changelog.filter(function(c){ return c.entityId===r.id; }).slice(0,6);
+    if (logs.length){
+      html += '<div class="section-block"><div class="section-title">Riwayat</div><div class="activity-list">';
+      logs.forEach(function(c){
+        html += '<div class="activity-item"><span class="activity-dot"></span><div><div class="act-desc">'+esc(c.description)+'</div><div class="act-time">'+fmtDateTime(c.timestamp)+'</div></div></div>';
+      });
+      html += '</div></div>';
+    }
+  }
+  return html;
+}
+
+function pageRuleEdit(coll){
+  var meta = RULE_LABELS[coll];
+  if (!draft.rule || draft.ruleCollection !== coll){ draft.rule = blankRule(coll); draft.ruleCollection = coll; }
+  var r = draft.rule;
+  var isNew = !r.id;
+  var fallback = isNew ? meta.listPage : meta.viewPage;
+  var html = '<button type="button" class="back-link" data-action="cancel-edit" data-fallback="'+fallback+'" data-id="'+(r.id||'')+'">'+icon('chevronLeft',15)+' Batal</button>';
+  html += '<div class="page-header"><div><h1>'+(isNew?('Aturan Baru — '+meta.title):'Edit Aturan')+'</h1></div></div>';
+
+  html += '<div class="card" style="margin-bottom:20px;">';
+  html += '<div class="field"><label>Nama Aturan</label><input id="f-rule-name" class="input input-lunara" type="text" value="'+esc(r.name)+'" placeholder="mis. Awalan ber-"></div>';
+  if (coll==='wordFormation'){
+    html += '<div class="field"><label>Jenis (opsional)</label><input id="f-rule-type" class="input" type="text" value="'+esc(r.type||'')+'" placeholder="mis. Awalan, Akhiran, Reduplikasi"></div>';
+  }
+  html += '<div class="field"><label>Status</label><select id="f-rule-status" class="select">';
+  STATUSES.forEach(function(s){ html += '<option value="'+s+'"'+(r.status===s?' selected':'')+'>'+STATUS_LABEL_ID[s]+'</option>'; });
+  html += '</select></div>';
+  html += '<div class="field"><label>Penjelasan</label><textarea id="f-rule-explanation" class="textarea" style="min-height:100px;" placeholder="Jelaskan aturan ini...">'+esc(r.explanation)+'</textarea></div>';
+  html += '<div class="field"><label>Pengecualian (opsional)</label><textarea id="f-rule-exceptions" class="textarea">'+esc(r.exceptions)+'</textarea></div>';
+  html += '<div class="field" style="margin-bottom:0;"><label>Catatan (opsional)</label><textarea id="f-rule-notes" class="textarea">'+esc(r.notes)+'</textarea></div>';
+  html += '</div>';
+
+  html += '<div class="section-block"><div class="section-title">Contoh</div>';
+  html += renderRlist({listKey:'ruleExamples', items:r.examples, fields:RULE_EXAMPLE_FIELDS, itemNameSingular:'Contoh', itemNamePlural:'contoh', addLabel:'Tambah Contoh'});
+  html += '</div>';
+
+  html += '<div class="btnrow" style="margin-top:24px;">';
+  html += '<button type="button" class="btn btn-primary" data-action="save-rule">'+icon('check',15)+' Simpan Aturan</button>';
+  html += '<button type="button" class="btn" data-action="cancel-edit" data-fallback="'+fallback+'" data-id="'+(r.id||'')+'">Batal</button>';
+  html += '</div>';
+  return html;
+}
+
+function syncRuleFormToDraft(coll){
+  var r = draft.rule;
+  var nameEl = document.getElementById('f-rule-name');
+  if (!nameEl) return;
+  r.name = nameEl.value;
+  if (coll==='wordFormation'){ var typeEl=document.getElementById('f-rule-type'); if (typeEl) r.type = typeEl.value; }
+  r.status = document.getElementById('f-rule-status').value;
+  r.explanation = document.getElementById('f-rule-explanation').value;
+  r.exceptions = document.getElementById('f-rule-exceptions').value;
+  r.notes = document.getElementById('f-rule-notes').value;
+  syncRlistFromDOM('ruleExamples', r.examples, RULE_EXAMPLE_FIELDS);
+}
+
+async function saveRuleFromForm(){
+  var coll = draft.ruleCollection;
+  var meta = RULE_LABELS[coll];
+  syncRuleFormToDraft(coll);
+  var r = draft.rule;
+  if (!r.name || !r.name.trim()){
+    toast('Nama aturan wajib diisi.');
+    return;
+  }
+  reindexOrder(sortByOrder(r.examples));
+  var isNew = !r.id;
+  try {
+    var saved = isNew ? await crudCreate(coll, r) : await crudUpdate(coll, r.id, r);
+    formDirty = false;
+    draft.rule = null; draft.ruleCollection = null;
+    toast('Aturan tersimpan.');
+    navigateTo(meta.viewPage, saved.id);
+  } catch (err) {
+    toast('Gagal menyimpan aturan: ' + err.message);
+  }
+}
+/* ============================================================
+   19. CATEGORIES SECTION
+   ============================================================ */
+function blankCategory(){ return {id:null, name:'', description:'', status:'DRAFT'}; }
+function openCategoryEditor(id){
+  var existing = id ? byId(DB.categories, id) : null;
+  draft.category = existing ? JSON.parse(JSON.stringify(existing)) : blankCategory();
+  navigateTo('category-edit', id);
+}
+function pageCategories(){
+  var html = '<div class="page-header"><div><h1>Kategori</h1><div class="page-sub">'+DB.categories.length+' kategori</div></div>';
+  if (isAdmin()) html += '<div class="page-actions"><button type="button" class="btn btn-primary" data-action="nav" data-page="category-edit" data-id="new">'+icon('plus',15)+' Tambah Kategori</button></div>';
+  html += '</div>';
+  html += renderListToolbar('categories','Cari kategori...', true);
+  html += '<div id="'+listContainerId('categories')+'">'+renderCategoryListItems()+'</div>';
+  return html;
+}
+function renderCategoryListItems(){
+  var f = getListFilter('categories');
+  var q = f.query.trim().toLowerCase();
+  var list = DB.categories.filter(function(c){
+    var matchQ = !q || (c.name||'').toLowerCase().indexOf(q)>-1 || (c.description||'').toLowerCase().indexOf(q)>-1;
+    var matchS = !f.status || c.status===f.status;
+    return matchQ && matchS;
+  }).sort(function(a,b){ return (a.name||'').localeCompare(b.name||'','id'); });
+  if (!list.length){
+    return emptyState(DB.categories.length?'Tidak ada kategori yang cocok':'Belum ada kategori',
+      DB.categories.length?'Coba ubah kata kunci atau filter status.':'Kategori membantu mengelompokkan kata berdasarkan topik atau tema.',
+      (DB.categories.length || !isAdmin())?'':'<button type="button" class="btn btn-primary" data-action="nav" data-page="category-edit" data-id="new">'+icon('plus',15)+' Tambah Kategori Pertama</button>');
+  }
+  var html = '<div class="simple-list">';
+  list.forEach(function(c){
+    var usageCount = DB.entries.filter(function(e){ return (e.categoryIds||[]).indexOf(c.id)>-1; }).length;
+    html += '<div class="row-item">';
+    html += '<div class="row-main"'+(isAdmin()?(' data-action="nav" data-page="category-edit" data-id="'+c.id+'"'):'')+'>';
+    html += '<div class="row-title">'+esc(c.name||'(tanpa nama)')+' '+statusBadge(c.status)+'</div>';
+    html += '<div class="row-sub">'+esc(truncate(c.description,60))+(usageCount?' · dipakai '+usageCount+' kata':'')+'</div>';
+    html += '</div>';
+    if (isAdmin()){
+      html += '<div class="row-actions">';
+      if (c.status==='ARCHIVED') html += '<button type="button" class="link-btn" data-action="restore" data-coll="categories" data-id="'+c.id+'">Pulihkan</button>';
+      else html += '<button type="button" class="link-btn" data-action="archive" data-coll="categories" data-id="'+c.id+'">Arsipkan</button>';
+      html += '<button type="button" class="link-btn danger" data-action="delete" data-coll="categories" data-id="'+c.id+'">Hapus</button>';
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+function refreshCategoryList(){
+  var el = document.getElementById(listContainerId('categories'));
+  if (el) el.innerHTML = renderCategoryListItems();
+}
+function pageCategoryEdit(){
+  if (!draft.category) draft.category = blankCategory();
+  var c = draft.category;
+  var isNew = !c.id;
+  var html = '<button type="button" class="back-link" data-action="cancel-edit" data-fallback="categories" data-id="">'+icon('chevronLeft',15)+' Batal</button>';
+  html += '<div class="page-header"><div><h1>'+(isNew?'Kategori Baru':'Edit Kategori')+'</h1></div></div>';
+  html += '<div class="card">';
+  html += '<div class="field"><label>Nama Kategori</label><input id="f-cat-name" class="input input-lunara" type="text" value="'+esc(c.name)+'" placeholder="mis. Alam, Emosi, Kehidupan Sehari-hari"></div>';
+  html += '<div class="field"><label>Deskripsi (opsional)</label><textarea id="f-cat-desc" class="textarea">'+esc(c.description)+'</textarea></div>';
+  html += '<div class="field" style="margin-bottom:0;"><label>Status</label><select id="f-cat-status" class="select">';
+  STATUSES.forEach(function(s){ html += '<option value="'+s+'"'+(c.status===s?' selected':'')+'>'+STATUS_LABEL_ID[s]+'</option>'; });
+  html += '</select></div></div>';
+  html += '<div class="btnrow" style="margin-top:20px;">';
+  html += '<button type="button" class="btn btn-primary" data-action="save-category">'+icon('check',15)+' Simpan Kategori</button>';
+  html += '<button type="button" class="btn" data-action="cancel-edit" data-fallback="categories" data-id="">Batal</button>';
+  if (!isNew) html += '<button type="button" class="btn" data-action="duplicate" data-coll="categories" data-id="'+c.id+'" style="margin-left:auto;">Duplikat</button>';
+  html += '</div>';
+  return html;
+}
+async function saveCategoryFromForm(){
+  var c = draft.category;
+  c.name = document.getElementById('f-cat-name').value;
+  c.description = document.getElementById('f-cat-desc').value;
+  c.status = document.getElementById('f-cat-status').value;
+  if (!c.name || !c.name.trim()){ toast('Nama kategori wajib diisi.'); return; }
+  var isNew = !c.id;
+  try {
+    isNew ? await crudCreate('categories', c) : await crudUpdate('categories', c.id, c);
+    formDirty = false;
+    draft.category = null;
+    toast('Kategori tersimpan.');
+    navigateTo('categories');
+  } catch (err) {
+    toast('Gagal menyimpan kategori: ' + err.message);
+  }
+}
+
+/* ============================================================
+   20. SAREN ALPHABET SECTION (empty by design until the script
+   exists — data shape ready: character, pronunciation, sound,
+   character type, examples, notes, status, order)
+   ============================================================ */
+function blankChar(){ return {id:null, order:0, character:'', pronunciation:'', sound:'', charType:'', examples:'', notes:'', status:'DRAFT'}; }
+function openAlphabetEditor(id){
+  var existing = id ? byId(DB.alphabet, id) : null;
+  draft.char = existing ? JSON.parse(JSON.stringify(existing)) : blankChar();
+  navigateTo('alphabet-edit', id);
+}
+function pageAlphabet(){
+  var html = '<div class="page-header"><div><h1>Aksara Saren</h1><div class="page-sub">'+DB.alphabet.length+' aksara tercatat</div></div>';
+  if (isAdmin()) html += '<div class="page-actions"><button type="button" class="btn btn-primary" data-action="nav" data-page="alphabet-edit" data-id="new">'+icon('plus',15)+' Tambah Aksara</button></div>';
+  html += '</div>';
+  html += '<div class="helpbox">Sistem tulisan Saren belum dirancang — halaman ini sudah siap menyimpan karakter, pelafalan, bunyi, jenis karakter, contoh, dan catatan begitu aksaranya dibuat.</div>';
+  if (!DB.alphabet.length){
+    return html + emptyState('Belum ada aksara','Tambahkan karakter Saren pertama kapan pun sistem tulisannya siap.',
+      isAdmin() ? ('<button type="button" class="btn btn-primary" data-action="nav" data-page="alphabet-edit" data-id="new">'+icon('plus',15)+' Tambah Aksara</button>') : '');
+  }
+  html += renderListToolbar('alphabet','Cari aksara...', true);
+  html += '<div id="'+listContainerId('alphabet')+'">'+renderAlphabetListItems()+'</div>';
+  return html;
+}
+function renderAlphabetListItems(){
+  var f = getListFilter('alphabet');
+  var q = f.query.trim().toLowerCase();
+  var list = sortByOrder(DB.alphabet).filter(function(c){
+    var matchQ = !q || ((c.character||'')+' '+(c.pronunciation||'')+' '+(c.sound||'')).toLowerCase().indexOf(q)>-1;
+    var matchS = !f.status || c.status===f.status;
+    return matchQ && matchS;
+  });
+  if (!list.length) return emptyState('Tidak ada aksara yang cocok','Coba ubah kata kunci atau filter status.','');
+  var html = '<div class="simple-list">';
+  list.forEach(function(c, idx){
+    html += '<div class="row-item">';
+    html += '<div class="row-main"'+(isAdmin()?(' data-action="nav" data-page="alphabet-edit" data-id="'+c.id+'"'):'')+'>';
+    html += '<div class="row-title">'+esc(c.character||'(kosong)')+' '+statusBadge(c.status)+'</div>';
+    html += '<div class="row-sub">'+esc([c.pronunciation,c.sound,c.charType].filter(Boolean).join(' · '))+'</div>';
+    html += '</div>';
+    if (isAdmin()){
+      html += '<div class="row-actions">';
+      html += '<button type="button" class="icon-btn" data-action="alpha-move" data-dir="up" data-id="'+c.id+'" title="Naikkan"'+(idx===0?' disabled':'')+'>'+icon('chevronUp',15)+'</button>';
+      html += '<button type="button" class="icon-btn" data-action="alpha-move" data-dir="down" data-id="'+c.id+'" title="Turunkan"'+(idx===list.length-1?' disabled':'')+'>'+icon('chevronDown',15)+'</button>';
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+function refreshAlphabetList(){
+  var el = document.getElementById(listContainerId('alphabet'));
+  if (el) el.innerHTML = renderAlphabetListItems();
+}
+async function moveAlphabetChar(id, dir){
+  var sorted = sortByOrder(DB.alphabet);
+  var idx = sorted.findIndex(function(x){return x.id===id;});
+  var swapIdx = dir==='up'?idx-1:idx+1;
+  if (swapIdx<0||swapIdx>=sorted.length) return;
+  var tmp = sorted[idx]; sorted[idx] = sorted[swapIdx]; sorted[swapIdx] = tmp;
+  try {
+    DB.alphabet = await apiPost('/api/alphabet', { action:'reorder', order: sorted.map(function(x){return x.id;}) });
+    refreshAlphabetList();
+  } catch (err) {
+    toast('Gagal mengubah urutan: ' + err.message);
+  }
+}
+function pageAlphabetEdit(){
+  if (!draft.char) draft.char = blankChar();
+  var c = draft.char;
+  var isNew = !c.id;
+  var html = '<button type="button" class="back-link" data-action="cancel-edit" data-fallback="alphabet" data-id="">'+icon('chevronLeft',15)+' Batal</button>';
+  html += '<div class="page-header"><div><h1>'+(isNew?'Aksara Baru':'Edit Aksara')+'</h1></div></div>';
+  html += '<div class="card">';
+  html += '<div class="field-row field-row-2">';
+  html += '<div class="field"><label>Karakter / Lambang</label><input id="f-char-character" class="input input-lunara" type="text" value="'+esc(c.character)+'" placeholder="belum ada lambang resmi"></div>';
+  html += '<div class="field"><label>Pelafalan</label><input id="f-char-pron" class="input input-mono" type="text" value="'+esc(c.pronunciation)+'"></div>';
+  html += '</div><div class="field-row field-row-2">';
+  html += '<div class="field"><label>Bunyi</label><input id="f-char-sound" class="input" type="text" value="'+esc(c.sound)+'" placeholder="deskripsi bunyi / IPA"></div>';
+  html += '<div class="field"><label>Jenis Karakter</label><input id="f-char-type" class="input" type="text" value="'+esc(c.charType)+'" list="char-type-options" placeholder="vokal, konsonan, ..."></div>';
+  html += '</div>';
+  html += '<datalist id="char-type-options">' + (DB.settings.charTypes||[]).map(function(t){return '<option value="'+esc(t)+'">';}).join('') + '</datalist>';
+  html += '<div class="field"><label>Contoh Pemakaian</label><textarea id="f-char-examples" class="textarea">'+esc(c.examples)+'</textarea></div>';
+  html += '<div class="field"><label>Catatan</label><textarea id="f-char-notes" class="textarea">'+esc(c.notes)+'</textarea></div>';
+  html += '<div class="field" style="margin-bottom:0;"><label>Status</label><select id="f-char-status" class="select">';
+  STATUSES.forEach(function(s){ html += '<option value="'+s+'"'+(c.status===s?' selected':'')+'>'+STATUS_LABEL_ID[s]+'</option>'; });
+  html += '</select></div></div>';
+  html += '<div class="btnrow" style="margin-top:20px;">';
+  html += '<button type="button" class="btn btn-primary" data-action="save-alphabet">'+icon('check',15)+' Simpan Aksara</button>';
+  html += '<button type="button" class="btn" data-action="cancel-edit" data-fallback="alphabet" data-id="">Batal</button>';
+  if (!isNew){
+    if (c.status==='ARCHIVED') html += '<button type="button" class="btn" data-action="restore" data-coll="alphabet" data-id="'+c.id+'">Pulihkan</button>';
+    else html += '<button type="button" class="btn" data-action="archive" data-coll="alphabet" data-id="'+c.id+'">Arsipkan</button>';
+    html += '<button type="button" class="btn btn-danger" data-action="delete" data-coll="alphabet" data-id="'+c.id+'" style="margin-left:auto;">Hapus</button>';
+  }
+  html += '</div>';
+  return html;
+}
+async function saveAlphabetFromForm(){
+  var c = draft.char;
+  c.character = document.getElementById('f-char-character').value;
+  c.pronunciation = document.getElementById('f-char-pron').value;
+  c.sound = document.getElementById('f-char-sound').value;
+  c.charType = document.getElementById('f-char-type').value;
+  c.examples = document.getElementById('f-char-examples').value;
+  c.notes = document.getElementById('f-char-notes').value;
+  c.status = document.getElementById('f-char-status').value;
+  if (!c.character.trim() && !c.pronunciation.trim() && !c.sound.trim()){
+    toast('Isi minimal salah satu: karakter, pelafalan, atau bunyi.');
+    return;
+  }
+  var isNew = !c.id;
+  try {
+    isNew ? await crudCreate('alphabet', c) : await crudUpdate('alphabet', c.id, c);
+    formDirty = false;
+    draft.char = null;
+    toast('Aksara tersimpan.');
+    navigateTo('alphabet');
+  } catch (err) {
+    toast('Gagal menyimpan aksara: ' + err.message);
+  }
+}
+/* ============================================================
+   21. CHANGELOG PAGE (read-only audit trail)
+   ============================================================ */
+var changelogFilter = {type:'', action:''};
+var ACTION_LABEL_ID = {CREATE:'Dibuat', UPDATE:'Diperbarui', STATUS_CHANGE:'Ubah Status', ARCHIVE:'Diarsipkan', RESTORE:'Dipulihkan', DUPLICATE:'Diduplikasi', DELETE:'Dihapus'};
+function actionColor(action){
+  if (action==='DELETE') return 'var(--brick)';
+  if (action==='ARCHIVE') return 'var(--stone)';
+  if (action==='CREATE') return 'var(--accent)';
+  return 'var(--brass)';
+}
+function pageChangelog(){
+  var html = '<div class="page-header"><div><h1>Riwayat Perubahan</h1><div class="page-sub">'+DB.changelog.length+' catatan</div></div></div>';
+  html += '<div class="list-toolbar">';
+  html += '<select class="select" id="cl-filter-type"><option value="">Semua Jenis Data</option>';
+  ['entry','grammar','wordFormation','category','alphabet','settings'].forEach(function(k){
+    html += '<option value="'+k+'"'+(changelogFilter.type===k?' selected':'')+'>'+esc(ENTITY_LABEL[k]||k)+'</option>';
+  });
+  html += '</select>';
+  html += '<select class="select" id="cl-filter-action"><option value="">Semua Aksi</option>';
+  Object.keys(ACTION_LABEL_ID).forEach(function(a){
+    html += '<option value="'+a+'"'+(changelogFilter.action===a?' selected':'')+'>'+ACTION_LABEL_ID[a]+'</option>';
+  });
+  html += '</select></div>';
+  html += '<div id="'+listContainerId('changelog')+'">'+renderChangelogItems()+'</div>';
+  return html;
+}
+function renderChangelogItems(){
+  var list = DB.changelog.filter(function(c){
+    var matchType = !changelogFilter.type || c.entityType===changelogFilter.type;
+    var matchAction = !changelogFilter.action || c.action===changelogFilter.action;
+    return matchType && matchAction;
+  });
+  if (!list.length) return emptyState('Belum ada riwayat','Setiap perubahan yang kamu buat di KBBL akan tercatat di sini.','');
+  var html = '<div class="activity-list">';
+  list.forEach(function(c){
+    html += '<div class="activity-item"><span class="activity-dot" style="background:'+actionColor(c.action)+'"></span><div style="flex:1;min-width:0;">';
+    html += '<div class="act-desc"><b>'+esc(ENTITY_LABEL[c.entityType]||c.entityType)+' · '+esc(ACTION_LABEL_ID[c.action]||c.action)+'</b></div>';
+    html += '<div class="act-desc">'+esc(c.description)+'</div>';
+    if (c.previousValue || c.newValue){
+      html += '<div class="diff-line">'+(c.previousValue?('<span class="diff-old">'+esc(c.previousValue)+'</span> '):'')+(c.newValue?('<span class="diff-new">'+esc(c.newValue)+'</span>'):'')+'</div>';
+    }
+    html += '<div class="act-time">'+fmtDateTime(c.timestamp)+'</div>';
+    html += '</div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+function refreshChangelogList(){
+  var el = document.getElementById(listContainerId('changelog'));
+  if (el) el.innerHTML = renderChangelogItems();
+}
+function wireChangelogFilters(){
+  var t = document.getElementById('cl-filter-type');
+  var a = document.getElementById('cl-filter-action');
+  if (t) t.addEventListener('change', function(){ changelogFilter.type = t.value; refreshChangelogList(); });
+  if (a) a.addEventListener('change', function(){ changelogFilter.action = a.value; refreshChangelogList(); });
+}
+
+/* ============================================================
+   22. LANGUAGE SETTINGS
+   ============================================================ */
+var TAG_MANAGER_FIELDS = { partsOfSpeech:[{key:'abbr'},{key:'label'}], usageLabels:[{key:'label'}] };
+function syncSettingsMetaFieldsOnly(){
+  var s = DB.settings;
+  var el;
+  el = document.getElementById('set-lang-name'); if (el) s.languageName = el.value;
+  el = document.getElementById('set-lang-code'); if (el) s.languageCode = el.value;
+  el = document.getElementById('set-writing-name'); if (el) s.writingSystemName = el.value;
+  el = document.getElementById('set-lang-version'); if (el) s.languageVersion = el.value;
+  el = document.getElementById('set-description'); if (el) s.description = el.value;
+}
+function syncSettingsPageAllFields(){
+  // Any add/remove on ONE list re-renders the whole Settings page from
+  // DB.settings — so everything on the page must be synced first, or
+  // unsynced edits elsewhere (language name, other lists...) would be
+  // silently reset back to their last-synced value.
+  syncSettingsMetaFieldsOnly();
+  syncTagManagerFromDOM('partsOfSpeech');
+  syncTagManagerFromDOM('usageLabels');
+  syncSimpleListFromDOM('charTypes');
+}
+async function persistSettingsNow(){
+  DB.settings = await apiPost('/api/settings', { data: DB.settings });
+  return DB.settings;
+}
+async function saveSettingsMeta(){
+  syncSettingsPageAllFields();
+  try {
+    await persistSettingsNow();
+    toast('Pengaturan tersimpan.');
+    renderAll();
+  } catch (err) {
+    toast('Gagal menyimpan pengaturan: ' + err.message);
+  }
+}
+function renderTagManager(settingsKey, title, items, fieldDefs){
+  var html = '<div class="section-block"><div class="section-title">'+esc(title)+'<span class="st-count">'+items.length+'</span></div>';
+  html += '<div id="tagmgr-'+settingsKey+'">';
+  items.forEach(function(it){
+    html += '<div class="tag-manager-item" data-tm-id="'+it.id+'">';
+    fieldDefs.forEach(function(f){
+      html += '<input type="text" data-tm-field="'+f.key+'" value="'+esc(it[f.key]||'')+'" placeholder="'+esc(f.placeholder||'')+'"'+(f.key==='abbr'?' style="flex:0 0 70px;"':'')+'>';
+    });
+    html += '<button type="button" class="icon-btn" data-action="tagmgr-remove" data-setting="'+settingsKey+'" data-id="'+it.id+'" title="Hapus">'+icon('close',14)+'</button>';
+    html += '</div>';
+  });
+  html += '</div>';
+  html += '<button type="button" class="btn btn-sm" data-action="tagmgr-add" data-setting="'+settingsKey+'">'+icon('plus',13)+' Tambah</button>';
+  html += '</div>';
+  return html;
+}
+function syncTagManagerFromDOM(settingsKey){
+  var container = document.getElementById('tagmgr-'+settingsKey);
+  if (!container) return;
+  container.querySelectorAll('.tag-manager-item').forEach(function(row){
+    var id = row.getAttribute('data-tm-id');
+    var item = DB.settings[settingsKey].find(function(x){return x.id===id;});
+    if (!item) return;
+    row.querySelectorAll('[data-tm-field]').forEach(function(inp){ item[inp.getAttribute('data-tm-field')] = inp.value; });
+  });
+}
+async function tagmgrAdd(settingsKey){
+  syncSettingsPageAllFields();
+  var blank = {id:genId()};
+  (TAG_MANAGER_FIELDS[settingsKey]||[]).forEach(function(f){ blank[f.key]=''; });
+  DB.settings[settingsKey].push(blank);
+  try {
+    await persistSettingsNow();
+  } catch (err) {
+    DB.settings[settingsKey].pop();
+    toast('Gagal menambah: ' + err.message);
+  }
+  renderContent();
+}
+async function tagmgrRemove(settingsKey, id){
+  syncSettingsPageAllFields();
+  var removed = DB.settings[settingsKey].find(function(it){return it.id===id;});
+  var removedIdx = DB.settings[settingsKey].indexOf(removed);
+  DB.settings[settingsKey] = DB.settings[settingsKey].filter(function(it){ return it.id!==id; });
+  try {
+    await persistSettingsNow();
+  } catch (err) {
+    if (removed) DB.settings[settingsKey].splice(removedIdx, 0, removed);
+    toast('Gagal menghapus: ' + err.message);
+  }
+  renderContent();
+}
+function renderSimpleListManager(settingsKey, title, items){
+  var html = '<div class="section-block"><div class="section-title">'+esc(title)+'<span class="st-count">'+items.length+'</span></div>';
+  html += '<div id="tagmgr-'+settingsKey+'">';
+  items.forEach(function(val, idx){
+    html += '<div class="tag-manager-item" data-tm-idx="'+idx+'"><input type="text" data-tm-simple="1" value="'+esc(val)+'">';
+    html += '<button type="button" class="icon-btn" data-action="simplelist-remove" data-setting="'+settingsKey+'" data-idx="'+idx+'" title="Hapus">'+icon('close',14)+'</button></div>';
+  });
+  html += '</div>';
+  html += '<button type="button" class="btn btn-sm" data-action="simplelist-add" data-setting="'+settingsKey+'">'+icon('plus',13)+' Tambah</button>';
+  html += '</div>';
+  return html;
+}
+function syncSimpleListFromDOM(settingsKey){
+  var container = document.getElementById('tagmgr-'+settingsKey);
+  if (!container) return;
+  var vals = [];
+  container.querySelectorAll('[data-tm-simple]').forEach(function(inp){ vals.push(inp.value); });
+  DB.settings[settingsKey] = vals;
+}
+async function simplelistAdd(settingsKey){
+  syncSettingsPageAllFields();
+  DB.settings[settingsKey].push('');
+  try {
+    await persistSettingsNow();
+  } catch (err) {
+    DB.settings[settingsKey].pop();
+    toast('Gagal menambah: ' + err.message);
+  }
+  renderContent();
+}
+async function simplelistRemove(settingsKey, idx){
+  syncSettingsPageAllFields();
+  var removed = DB.settings[settingsKey][idx];
+  DB.settings[settingsKey].splice(idx,1);
+  try {
+    await persistSettingsNow();
+  } catch (err) {
+    DB.settings[settingsKey].splice(idx, 0, removed);
+    toast('Gagal menghapus: ' + err.message);
+  }
+  renderContent();
+}
+function pageSettings(){
+  var s = DB.settings;
+  var html = '<div class="page-header"><div><h1>Pengaturan Bahasa</h1><div class="page-sub">Identitas & konfigurasi dasar Bahasa Lunara</div></div></div>';
+  html += '<div class="card" style="margin-bottom:16px;">';
+  html += '<div class="field-row field-row-2">';
+  html += '<div class="field"><label>Nama Bahasa</label><input id="set-lang-name" class="input input-lunara" type="text" value="'+esc(s.languageName)+'"></div>';
+  html += '<div class="field"><label>Kode Bahasa</label><input id="set-lang-code" class="input input-mono" type="text" value="'+esc(s.languageCode)+'"></div>';
+  html += '</div><div class="field-row field-row-2">';
+  html += '<div class="field"><label>Nama Sistem Tulisan</label><input id="set-writing-name" class="input" type="text" value="'+esc(s.writingSystemName)+'"></div>';
+  html += '<div class="field"><label>Versi Bahasa</label><input id="set-lang-version" class="input input-mono" type="text" value="'+esc(s.languageVersion)+'" placeholder="0.1.0"></div>';
+  html += '</div>';
+  html += '<div class="field" style="margin-bottom:0;"><label>Deskripsi (opsional)</label><textarea id="set-description" class="textarea">'+esc(s.description)+'</textarea></div>';
+  html += '</div>';
+  html += '<button type="button" class="btn btn-primary btn-block" data-action="save-settings-meta" style="margin-bottom:28px;">'+icon('check',15)+' Simpan Pengaturan</button>';
+  html += renderTagManager('partsOfSpeech','Kelas Kata', s.partsOfSpeech, [{key:'abbr',placeholder:'n'},{key:'label',placeholder:'nomina'}]);
+  html += renderTagManager('usageLabels','Label Penggunaan', s.usageLabels, [{key:'label',placeholder:'mis. arkais'}]);
+  html += renderSimpleListManager('charTypes','Jenis Karakter Aksara Saren', s.charTypes);
+  return html;
+}
+
+/* ============================================================
+   23. IMPORT / EXPORT
+   ============================================================ */
+function csvEscape(val){
+  val = (val===undefined||val===null) ? '' : String(val);
+  if (/[",\n]/.test(val)) return '"'+val.replace(/"/g,'""')+'"';
+  return val;
+}
+function toCSV(rows, columns){
+  var lines = [columns.join(',')];
+  rows.forEach(function(row){ lines.push(columns.map(function(c){ return csvEscape(row[c]); }).join(',')); });
+  return lines.join('\r\n');
+}
+function downloadTextFile(filename, content, mime){
+  var blob = new Blob([content], {type: mime||'text/plain'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+}
+function exportJSON(){
+  var payload = {
+    kbbl_version:1, exportedAt: nowISO(),
+    entries: DB.entries, grammar: DB.grammar, wordFormation: DB.wordFormation,
+    categories: DB.categories, alphabet: DB.alphabet, changelog: DB.changelog, settings: DB.settings
+  };
+  downloadTextFile('kbbl-backup-'+new Date().toISOString().slice(0,10)+'.json', JSON.stringify(payload,null,2), 'application/json');
+  toast('Ekspor JSON berhasil diunduh.');
+}
+function exportCSVAll(){
+  var meaningRows=[], derivedRows=[], compoundRows=[], idiomRows=[], proverbRows=[];
+  DB.entries.forEach(function(e){
+    sortByOrder(e.meanings).forEach(function(m,i){ meaningRows.push({entryId:e.id, entryWord:e.word, urutan:i+1, kelasKata:m.partOfSpeech, label:m.label, definisi:m.definition, contoh:m.example, terjemahanContoh:m.exampleTranslation}); });
+    sortByOrder(e.derivedWords).forEach(function(d){ derivedRows.push({entryId:e.id, entryWord:e.word, kata:d.word, pelafalan:d.pronunciation, makna:d.meaning}); });
+    sortByOrder(e.compoundWords).forEach(function(d){ compoundRows.push({entryId:e.id, entryWord:e.word, kata:d.word, pelafalan:d.pronunciation, makna:d.meaning}); });
+    sortByOrder(e.idioms).forEach(function(d){ idiomRows.push({entryId:e.id, entryWord:e.word, ungkapan:d.phrase, makna:d.meaning, contoh:d.example, terjemahanContoh:d.exampleTranslation}); });
+    sortByOrder(e.proverbs).forEach(function(d){ proverbRows.push({entryId:e.id, entryWord:e.word, peribahasa:d.phrase, harfiah:d.literal, makna:d.meaning}); });
+  });
+  var entryRows = DB.entries.map(function(e){ return {id:e.id, kata:e.word, pelafalan:e.pronunciation, status:e.status, versi:e.version, catatan:e.notes, jumlahMakna:(e.meanings||[]).length}; });
+  var grammarRows = DB.grammar.map(function(g){ return {id:g.id, nama:g.name, penjelasan:g.explanation, pengecualian:g.exceptions, catatan:g.notes, status:g.status, versi:g.version}; });
+  var wfRows = DB.wordFormation.map(function(g){ return {id:g.id, nama:g.name, jenis:g.type, penjelasan:g.explanation, pengecualian:g.exceptions, catatan:g.notes, status:g.status, versi:g.version}; });
+  var catRows = DB.categories.map(function(c){ return {id:c.id, nama:c.name, deskripsi:c.description, status:c.status}; });
+  var alphaRows = sortByOrder(DB.alphabet).map(function(c){ return {id:c.id, urutan:c.order, karakter:c.character, pelafalan:c.pronunciation, bunyi:c.sound, jenis:c.charType, contoh:c.examples, catatan:c.notes, status:c.status}; });
+  var clRows = DB.changelog.map(function(c){ return {tanggal:c.timestamp, jenisData:c.entityType, namaData:c.entityName, aksi:c.action, nilaiLama:c.previousValue, nilaiBaru:c.newValue, deskripsi:c.description}; });
+  var files = [
+    {name:'kbbl-kata.csv', cols:['id','kata','pelafalan','status','versi','catatan','jumlahMakna'], rows:entryRows},
+    {name:'kbbl-makna.csv', cols:['entryId','entryWord','urutan','kelasKata','label','definisi','contoh','terjemahanContoh'], rows:meaningRows},
+    {name:'kbbl-kata-turunan.csv', cols:['entryId','entryWord','kata','pelafalan','makna'], rows:derivedRows},
+    {name:'kbbl-kata-majemuk.csv', cols:['entryId','entryWord','kata','pelafalan','makna'], rows:compoundRows},
+    {name:'kbbl-ungkapan.csv', cols:['entryId','entryWord','ungkapan','makna','contoh','terjemahanContoh'], rows:idiomRows},
+    {name:'kbbl-peribahasa.csv', cols:['entryId','entryWord','peribahasa','harfiah','makna'], rows:proverbRows},
+    {name:'kbbl-tata-bahasa.csv', cols:['id','nama','penjelasan','pengecualian','catatan','status','versi'], rows:grammarRows},
+    {name:'kbbl-pembentukan-kata.csv', cols:['id','nama','jenis','penjelasan','pengecualian','catatan','status','versi'], rows:wfRows},
+    {name:'kbbl-kategori.csv', cols:['id','nama','deskripsi','status'], rows:catRows},
+    {name:'kbbl-aksara-saren.csv', cols:['id','urutan','karakter','pelafalan','bunyi','jenis','contoh','catatan','status'], rows:alphaRows},
+    {name:'kbbl-riwayat.csv', cols:['tanggal','jenisData','namaData','aksi','nilaiLama','nilaiBaru','deskripsi'], rows:clRows}
+  ];
+  files.forEach(function(f,i){ setTimeout(function(){ downloadTextFile(f.name, toCSV(f.rows,f.cols), 'text/csv'); }, i*350); });
+  toast('Mengunduh '+files.length+' file CSV satu per satu...');
+}
+function triggerJSONImport(){ document.getElementById('json-import-input').click(); }
+async function handleJSONImportFile(fileInput){
+  var file = fileInput.files[0];
+  if (!file) return;
+  var modeEl = document.querySelector('input[name="import-mode"]:checked');
+  var mode = modeEl ? modeEl.value : 'replace';
+  var reader = new FileReader();
+  reader.onload = async function(e){
+    var data;
+    try {
+      data = JSON.parse(e.target.result);
+    } catch (err){
+      toast('Gagal membaca file JSON. Pastikan file valid.');
+      fileInput.value = '';
+      return;
+    }
+    if (mode==='replace' && !confirm('Ini akan MENGGANTI seluruh data KBBL saat ini di server dengan isi file. Lanjutkan?')){
+      fileInput.value = '';
+      return;
+    }
+    try {
+      if (mode==='replace'){
+        await apiPost('/api/entries', { action:'bulkReplace', items: data.entries||[] });
+        await apiPost('/api/grammar', { action:'bulkReplace', items: data.grammar||[] });
+        await apiPost('/api/wordformation', { action:'bulkReplace', items: data.wordFormation||[] });
+        await apiPost('/api/categories', { action:'bulkReplace', items: data.categories||[] });
+        await apiPost('/api/alphabet', { action:'bulkReplace', items: data.alphabet||[] });
+        if (data.settings) await apiPost('/api/settings', { data: data.settings });
+      } else {
+        var colls = [['entries',data.entries],['grammar',data.grammar],['wordFormation',data.wordFormation],['categories',data.categories],['alphabet',data.alphabet]];
+        for (var i=0;i<colls.length;i++){
+          var coll = colls[i][0], items = colls[i][1]||[];
+          var existingIds = DB[coll].map(function(x){return x.id;});
+          for (var j=0;j<items.length;j++){
+            if (existingIds.indexOf(items[j].id)===-1){
+              try { await crudCreate(coll, items[j]); } catch (e2) { /* skip item that fails, keep going */ }
+            }
+          }
+        }
+      }
+      await loadDatabase();
+      toast('Impor JSON berhasil.');
+      navigateTo('dashboard');
+    } catch (err){
+      toast('Gagal mengimpor: ' + err.message);
+    }
+    fileInput.value = '';
+  };
+  reader.readAsText(file);
+}
+function triggerCSVImport(){ document.getElementById('csv-import-input').click(); }
+async function handleCSVImportFile(fileInput){
+  var file = fileInput.files[0];
+  if (!file) return;
+  if (typeof Papa === 'undefined'){
+    toast('Gagal memuat pustaka pembaca CSV (butuh koneksi internet sekali saat pertama kali dipakai). Coba lagi saat online, atau gunakan Impor JSON.');
+    fileInput.value = '';
+    return;
+  }
+  var reader = new FileReader();
+  reader.onload = async function(e){
+    var text = e.target.result;
+    var parsed = Papa.parse(text, {header:true, skipEmptyLines:true});
+    var rows = parsed.data || [];
+    var count = 0;
+    for (var i=0;i<rows.length;i++){
+      var row = rows[i];
+      var word = (row.word||row.kata||'').trim();
+      if (!word) continue;
+      var entry = blankEntry();
+      entry.word = word;
+      entry.pronunciation = row.pronunciation||row.pelafalan||'';
+      entry.status = (row.status||'DRAFT').toUpperCase();
+      if (STATUSES.indexOf(entry.status)===-1) entry.status = 'DRAFT';
+      entry.notes = row.notes||row.catatan||'';
+      entry.meanings = [{
+        id:genId(), order:0,
+        partOfSpeech: row.partOfSpeech||row.kelasKata||'',
+        label: row.label||'',
+        definition: row.definition||row.definisi||'',
+        example: row.example||row.contoh||'',
+        exampleTranslation: row.exampleTranslation||row.terjemahanContoh||''
+      }];
+      try { await crudCreate('entries', entry); count++; } catch (err) { /* skip failed row, keep going */ }
+    }
+    toast(count+' kata berhasil diimpor dari CSV.');
+    navigateTo('dictionary');
+    fileInput.value = '';
+  };
+  reader.readAsText(file);
+}
+function pageImportExport(){
+  var html = '<div class="page-header"><div><h1>Impor / Ekspor</h1><div class="page-sub">Cadangkan atau pulihkan seluruh basis data KBBL</div></div></div>';
+  html += '<div class="section-block"><div class="section-title">Ekspor JSON (lengkap)</div><div class="card">';
+  html += '<p style="font-size:13.5px;color:var(--ink-soft);margin-bottom:14px;">Format paling lengkap — menyimpan semua kata, makna, tata bahasa, kategori, aksara, riwayat, dan pengaturan beserta relasinya. Gunakan ini untuk cadangan utama.</p>';
+  html += '<button type="button" class="btn btn-primary" data-action="export-json">'+icon('download',15)+' Unduh Cadangan JSON</button></div></div>';
+
+  html += '<div class="section-block"><div class="section-title">Impor JSON</div><div class="card">';
+  html += '<div class="checkrow"><label><input type="radio" name="import-mode" value="replace" checked> Ganti seluruh data (replace)</label></div>';
+  html += '<div class="checkrow"><label><input type="radio" name="import-mode" value="merge"> Gabungkan, lewati ID yang sudah ada (merge)</label></div>';
+  html += '<input type="file" id="json-import-input" accept="application/json" class="hidden" data-action="json-file-selected">';
+  html += '<button type="button" class="btn" data-action="trigger-json-import" style="margin-top:8px;">'+icon('upload',15)+' Pilih File JSON</button>';
+  html += '</div></div>';
+
+  html += '<div class="section-block"><div class="section-title">Ekspor CSV</div><div class="card">';
+  html += '<p style="font-size:13.5px;color:var(--ink-soft);margin-bottom:14px;">Mengunduh beberapa file .csv terpisah (kata, makna, kata turunan, majemuk, ungkapan, peribahasa, tata bahasa, pembentukan kata, kategori, aksara, riwayat) untuk dibuka di spreadsheet. Relasi antar tabel tetap terjaga lewat kolom ID.</p>';
+  html += '<button type="button" class="btn" data-action="export-csv">'+icon('download',15)+' Unduh Semua CSV</button></div></div>';
+
+  html += '<div class="section-block"><div class="section-title">Impor Cepat CSV (kata baru)</div><div class="card">';
+  html += '<p style="font-size:13.5px;color:var(--ink-soft);margin-bottom:14px;">Tambah banyak kata sekaligus dari CSV sederhana (satu makna per baris). Kolom yang dikenali: word/kata, pronunciation/pelafalan, status, notes/catatan, partOfSpeech/kelasKata, label, definition/definisi, example/contoh, exampleTranslation/terjemahanContoh.</p>';
+  html += '<input type="file" id="csv-import-input" accept=".csv" class="hidden" data-action="csv-file-selected">';
+  html += '<button type="button" class="btn" data-action="trigger-csv-import">'+icon('upload',15)+' Pilih File CSV</button></div></div>';
+  return html;
+}
+/* ============================================================
+   24. GENERIC ENTITY ACTIONS — shared archive/restore/duplicate/
+   delete/edit-open across Kamus, Tata Bahasa, Pembentukan Kata,
+   Kategori, Aksara Saren
+   ============================================================ */
+var LIST_PAGE_OF = {entries:'dictionary', grammar:'grammar', wordFormation:'wordformation', categories:'categories', alphabet:'alphabet'};
+
+function openEditorFor(coll, id){
+  if (coll==='entries') return openEntryEditor(id);
+  if (coll==='grammar') return openRuleEditor('grammar', id);
+  if (coll==='wordFormation') return openRuleEditor('wordFormation', id);
+  if (coll==='categories') return openCategoryEditor(id);
+  if (coll==='alphabet') return openAlphabetEditor(id);
+}
+function handleArchive(coll, id){
+  crudArchive(coll, id);
+  toast('Diarsipkan.');
+  renderAll();
+}
+function handleRestore(coll, id){
+  crudRestore(coll, id);
+  toast('Dipulihkan.');
+  renderAll();
+}
+function handleDuplicate(coll, id){
+  var copy = crudDuplicate(coll, id);
+  if (!copy) return;
+  toast('Berhasil diduplikasi — sekarang mengedit salinannya.');
+  openEditorFor(coll, copy.id);
+}
+function handleDelete(coll, id){
+  if (!confirm('Hapus permanen? Tindakan ini tidak bisa dibatalkan.')) return;
+  crudDelete(coll, id);
+  toast('Dihapus.');
+  navigateTo(LIST_PAGE_OF[coll]);
+}
+function handleCancelEdit(fallbackPage, id){
+  draft.entry = null; draft.rule = null; draft.ruleCollection = null; draft.category = null; draft.char = null;
+  formDirty = false;
+  navigateTo(fallbackPage, id || null);
+}
+function handleNav(page, id){
+  if (page==='entry-edit') return openEntryEditor(id==='new'?null:id);
+  if (page==='grammar-edit') return openRuleEditor('grammar', id==='new'?null:id);
+  if (page==='wf-edit') return openRuleEditor('wordFormation', id==='new'?null:id);
+  if (page==='category-edit') return openCategoryEditor(id==='new'?null:id);
+  if (page==='alphabet-edit') return openAlphabetEditor(id==='new'?null:id);
+  navigateTo(page, id);
+}
+
+/* ============================================================
+   25. GLOBAL EVENT DELEGATION — every data-action in the app
+   funnels through here, so re-rendered HTML never needs its
+   listeners re-attached individually.
+   ============================================================ */
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-action]');
+  if (!el) return;
+  var action = el.getAttribute('data-action');
+  var id = el.getAttribute('data-id');
+  var coll = el.getAttribute('data-coll');
+  var page = el.getAttribute('data-page');
+  var list = el.getAttribute('data-list');
+  var dir = el.getAttribute('data-dir');
+  var setting = el.getAttribute('data-setting');
+  var fallback = el.getAttribute('data-fallback');
+  var idx = el.getAttribute('data-idx');
+
+  switch(action){
+    case 'nav': handleNav(page, id); break;
+    case 'cancel-edit': handleCancelEdit(fallback, id); break;
+    case 'close-overlays': closeOverlays(); break;
+    case 'open-drawer': openDrawer(); break;
+    case 'open-more': openMore(); break;
+    case 'archive': handleArchive(coll, id); break;
+    case 'restore': handleRestore(coll, id); break;
+    case 'duplicate': handleDuplicate(coll, id); break;
+    case 'delete': handleDelete(coll, id); break;
+    case 'save-entry': saveEntryFromForm(); break;
+    case 'save-rule': saveRuleFromForm(); break;
+    case 'save-category': saveCategoryFromForm(); break;
+    case 'save-alphabet': saveAlphabetFromForm(); break;
+    case 'save-settings-meta': saveSettingsMeta(); break;
+    case 'toggle-entry-category': toggleEntryCategory(id); break;
+    case 'rlist-add': rlistAdd(list); break;
+    case 'rlist-remove': rlistRemove(list, id); break;
+    case 'rlist-move': rlistMove(list, id, dir); break;
+    case 'alpha-move': moveAlphabetChar(id, dir); break;
+    case 'tagmgr-add': tagmgrAdd(setting); break;
+    case 'tagmgr-remove': tagmgrRemove(setting, id); break;
+    case 'simplelist-add': simplelistAdd(setting); break;
+    case 'simplelist-remove': simplelistRemove(setting, parseInt(idx,10)); break;
+    case 'export-json': exportJSON(); break;
+    case 'export-csv': exportCSVAll(); break;
+    case 'trigger-json-import': triggerJSONImport(); break;
+    case 'trigger-csv-import': triggerCSVImport(); break;
+    case 'logout': handleLogout(); break;
+  }
+});
+document.addEventListener('change', function(e){
+  if (e.target.id === 'json-import-input') handleJSONImportFile(e.target);
+  if (e.target.id === 'csv-import-input') handleCSVImportFile(e.target);
+});
+document.addEventListener('input', function(e){
+  if (e.target.matches('input, textarea')) formDirty = true;
+});
+document.addEventListener('submit', function(e){
+  e.preventDefault();
+  if (e.target && e.target.id === 'login-form') handleLoginSubmit();
+});
+
+/* ============================================================
+   26. BOOTSTRAP
+   ============================================================ */
+function renderLoadingScreen(){
+  document.getElementById('topbar').innerHTML = '<span class="pagetitle">KBBL</span>';
+  document.getElementById('content').innerHTML = '<div style="padding:90px 20px;text-align:center;color:var(--ink-faint);">Memuat KBBL\u2026</div>';
+}
+function renderFatalError(msg){
+  document.getElementById('topbar').innerHTML = '<span class="pagetitle">KBBL</span>';
+  document.getElementById('content').innerHTML =
+    '<div class="empty-state" style="margin-top:50px;"><h3>KBBL tidak bisa dimuat</h3><p>' + esc(msg) + '</p>' +
+    '<button type="button" class="btn btn-primary" onclick="location.reload()">Coba Lagi</button></div>';
+}
+async function bootstrap(){
+  renderLoadingScreen();
+  var cfgRes;
+  try {
+    cfgRes = await (await fetch('/api/config')).json();
+  } catch (e) {
+    cfgRes = { ok:false, error:'Tidak bisa menghubungi server KBBL.' };
+  }
+  if (!cfgRes || !cfgRes.ok){
+    renderFatalError((cfgRes && cfgRes.error) || 'Konfigurasi server belum lengkap.');
+    return;
+  }
+  if (typeof window.supabase === 'undefined'){
+    renderFatalError('Pustaka autentikasi gagal dimuat. Periksa koneksi internet lalu coba lagi.');
+    return;
+  }
+  supabaseClient = window.supabase.createClient(cfgRes.data.url, cfgRes.data.publishableKey);
+
+  try {
+    var sessionRes = await supabaseClient.auth.getSession();
+    currentUser = (sessionRes.data && sessionRes.data.session) ? sessionRes.data.session.user : null;
+  } catch (e) {
+    currentUser = null;
+  }
+
+  supabaseClient.auth.onAuthStateChange(function(event, session){
+    var wasAdmin = isAdmin();
+    currentUser = session ? session.user : null;
+    if (isLoaded && wasAdmin !== isAdmin()){
+      loadDatabase().then(renderAll);
+    }
+  });
+
+  view.page = isAdmin() ? 'dashboard' : 'dictionary';
+  await loadDatabase();
+  if (!isLoaded){
+    renderFatalError(loadError || 'Gagal memuat data dari server.');
+    return;
+  }
+  renderAll();
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', bootstrap);
+} else {
+  bootstrap();
+}
+</script>
+</body>
+</html>
+
